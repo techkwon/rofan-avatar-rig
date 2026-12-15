@@ -3,6 +3,11 @@
 /*
 !/.gitignore
 !/README.md
+!/docs/
+/docs/*
+!/docs/demo.gif
+!/docs/*-45.png
+!/docs/*-25-*.png
 !/public/
 !/tools/
 !/art/
@@ -16,6 +21,9 @@
 !/deliverables/Kael-Reference.png
 !/deliverables/Reverie-*.png
 !/deliverables/Reverie-Waltz.wav
+!/deliverables/Reverie-3D-720p.mp4
+!/deliverables/Reverie-Faces-720p.mp4
+!/deliverables/Reverie-Structure-720p.mp4
 !/qa/
 /qa/*
 !/qa/geometry.mjs

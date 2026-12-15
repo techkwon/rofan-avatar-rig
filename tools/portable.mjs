@@ -165,3 +165,10 @@ for(const [path,folder,offline] of [['index.html',release,false],['Reverie-3D.ht
   await writeFile(new URL(path,folder),built);
   console.log({path,bundle:map?'importmap':'iife',artwork:(built.match(/ data-artwork="/g)||[]).length,vision:offline?vision.length:0,bytes:Buffer.byteLength(built)});
 }
+// Direct MP4 links from the README. Neither stage downloads the clips.
+if(process.argv.includes('--videos')){
+  await mkdir(new URL('watch/',release),{recursive:true});
+  for(const name of ['3D','Faces','Structure']){
+    await cp(new URL('Reverie-'+name+'-720p.mp4',out),new URL('watch/'+name+'.mp4',release));
+  }
+}
