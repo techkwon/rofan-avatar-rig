@@ -58,7 +58,7 @@ function compare(key,r){
 }
 function faces(all,view){
   const collection=view==='faces',side=view==='profiles';
-  const columns=collection?['원화 사선','원화 구도  ·  32°','3D  ·  45°','원화 옆모습','3D  ·  90°']:['원화','직전 공개본','수정 후'];
+  const columns=collection?['원화 사선','원화 구도  ·  32°','3D  ·  45°','원화 옆모습','3D  ·  90°']:['원화','3D 수정 전','3D 수정 후'];
   start(columns.length,2);
   title(collection?'Rêverie   /   얼굴과 옆선':side?'옆모습  ·  90°':'사선  ·  45°',
     collection?'원화 구도는 수평 32° · 높이 −7°    /    45°와 90°는 눈높이에서 촬영':side?'황태자와 북부대공의 얼굴':'원화는 사선 그림이며 45°는 3D 카메라의 각도입니다.');
