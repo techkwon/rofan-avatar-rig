@@ -54,7 +54,7 @@ export async function production(out,ss=1.28){
   const decoder=new OfflineAudioContext(1,1,24000),voices={};
   await Promise.all(Object.keys(models).flatMap(character=>[0,1,2].map(async beat=>{
     const key=character+'-0-'+beat;
-    voices[key]=(await loadLine(decoder,key)).opening;
+    voices[key]=await loadLine(decoder,key);
   })));
   const backdrop=scenery(bg,{palace,north});
   backdrop.prime();backdrop.resize(w,h,1);
@@ -68,7 +68,11 @@ export async function production(out,ss=1.28){
   return function shoot(time,dt=1/30){
     const info=sampleShot(time);
     const {act,angle,pitch,zoom,shift,character,motion,motionTime,part,scene}=info;
-    if(scene===0&&act.text)act.pose.mouth=voices[character+'-0-'+act.beat](info.local);
+    if(scene===0&&act.text){
+      const line=voices[character+'-0-'+act.beat];
+      act.pose.mouth=line.opening(info.local);
+      act.pose.round=line.round(info.local);
+    }
     const p=solve(time,dt,act.pose,opts);
     p.motion=motion;p.motionTime=motionTime;p.turn=motion===6?spin(motionTime):0;
     for(const side of ['L','R']){

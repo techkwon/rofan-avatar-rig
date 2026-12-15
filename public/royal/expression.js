@@ -24,23 +24,28 @@ function eye(mesh,duke,s){
     const x=s*(a+(duke?1.689:1.735)*t);
     return {x,...lidContour(t,duke)};
   }
-  function at(t,y,base,dz,c){
+  function at(t,y,base,dz,c,clearance=dz){
     const {x,closed,arc}=lid(t);
     const p=facePoint(x,y,dz,duke),spread=base-closed;
-    const slope=Math.abs(spread)<.015?gradient(x,y,duke):(p[2]-dz-zAt(x,y-spread,duke))/spread;
-    return {p,aux:[s,spread,arc,slope],c};
+    // Give the relaxed and smiling lids their own contact depths. The
+    // corneal dome flattens at closure, while each lash keeps its offset.
+    const target=y-spread;
+    const relaxed=zAt(x,target,duke)+clearance-p[2];
+    const smiling=zAt(x,target+.41*arc,duke)+clearance-p[2];
+    return {p,aux:[s,spread,relaxed,smiling],c};
   }
   mesh.grid(54,9,{...mat,type:'eye'},(u,v)=>{
     const t=u*2-1,{upper,lower}=lid(t);
     const y=mix(lower,upper,v);
-    return at(t,y,y,.078+.038*(1-t*t)*Math.sin(Math.PI*v),[1,1,1]);
+    return at(t,y,y,.078+.038*(1-t*t)*Math.sin(Math.PI*v),[1,1,1],.078);
   });
   // The tear rim and lash roots share the same closure curve.
   mesh.grid(54,3,mat,(u,v)=>{
     const t=2*u-1,{lower,arc}=lid(t);
-    const y=lower+(.012-v*(.067+.069*u))*arc**.39;
+    const y=lower+(.012-v*(.056+.065*u))*arc**.39;
     const line=lerp(shadow,ink,.107+.171*smooth(.51,.99,u));
-    return at(t,y,lower,.104,lerp(line,rose,.128+.259*smooth(.258,.02,u)+.704*v**1.21));
+    const wet=.147*bell((u-.384)/.184)*bell((v-.346)/.272);
+    return at(t,y,lower,.104,lerp(line,rose,.148+wet+.259*smooth(.258,.02,u)+.704*v**1.21));
   });
   mesh.grid(52,2,mat,(u,v)=>{
     const t=u*1.49-.88,{lower}=lid(t);
@@ -51,35 +56,36 @@ function eye(mesh,duke,s){
     const t=(duke?2.151:2.126)*u-1,{upper}=lid(t);
     const tail=smooth(.834,1,u);
     const f=smooth(0,.29,u)**.35*(1-tail);
-    const y=upper-.033*f-.009*smooth(.43,0,u)+v*((duke?.173:.151)+.047*t+.024*Math.sin(4.8*u+.26))*f+.026*tail;
-    const edge=.472*v**3+.873*smooth(.263,0,u)+.639*tail;
+    const y=upper-.031*f-.009*smooth(.43,0,u)+v*((duke?.159:.137)+.052*t+.021*Math.sin(4.8*u+.26))*f+.026*tail;
+    const edge=.522*v**3+.829*smooth(.263,0,u)+.638*tail;
     return at(t,y,upper,.115+.053*f,lerp(ink,shadow,edge+.101*bell((t+.142)/.489)));
   });
   mesh.grid(46,3,mat,(u,v)=>{
     const t=1.855*u-.923,{upper,arc}=lid(t);
     const h=.102*arc+.198+.068*t;
-    const y=upper+h+.067*(v-.5)*Math.sin(Math.PI*u)**.62;
-    const fade=.149+.327*v+.317*(2*u-1)**2;
+    const y=upper+h+.047*(v-.5)*Math.sin(Math.PI*u)**.62;
+    const fade=.273+.327*v+.317*(2*u-1)**2;
     return at(t,y,upper,.086,lerp(shadow,rose,fade));
   });
-  // Short, offset tapered lashes keep the line legible at close range.
-  for(let j=0;j<19;j++){
-    const t=-.579+j*.082+.036*Math.sin(1.78*j);
+  // Fine lashes fan out in small groups with staggered ends. Leave the
+  // tear line visible between groups, especially when the eyes close.
+  for(let j=0;j<23;j++){
+    const group=Math.floor(j/3),fibre=j%3;
+    const t=-.593+group*.195+.029*fibre+.032*Math.sin(2.47*group);
+    const length=(.086+.069*smooth(-.36,.7,t))*(1+.225*Math.sin(2.11*j));
     mesh.grid(6,1,mat,(u,v)=>{
-      const curl=.032+.047*t+.023*Math.sin(2.71*j);
-      // Give the ribbon width across the stroke, including the point
-      // where a curled lash changes horizontal direction.
-      const edge=(v-.5)*(1-u),q=t+curl*u-.009*Math.sin(u*Math.PI)+edge*.0197;
-      const y=lid(t).lower-.044-u*(.168+.042*Math.sin(j*4.11))+edge*(.012+.46*curl);
-      return at(q,y,lid(q).lower,.124,lerp(rose,ink,.632+.117*t-.432*u+.093*Math.cos(j*2.93)));
+      const curl=.043+.053*t+.015*Math.sin(j*2.71)+.022*(1-fibre);
+      const edge=(v-.5)*(1-u),q=t+curl*u-.013*Math.sin(u*Math.PI)+edge*.013;
+      const y=lid(t).lower-.029-u*length+edge*(.009+.39*curl);
+      return at(q,y,lid(q).lower,.123,lerp(rose,ink,.544+.174*t-.358*u+.091*Math.cos(j*2.93)));
     });
   }
   for(let j=0;j<23;j++){
     const t=-.697+.074*j+.013*Math.cos(2.89*j);
     mesh.grid(6,1,mat,(u,v)=>{
-      const q=t+(.034+.091*t)*u,{upper}=lid(q);
-      const y=upper+.072+(.107+.039*Math.cos(j*2.46))*u*u+.09*u+v*.044*(1-u);
-      return at(q,y,upper,.147+.079*u,lerp(ink,shadow,.189+.685*u));
+      const q=t+(.052+.081*t+.014*Math.sin(j*2.73))*u,{upper}=lid(q);
+      const y=upper+.059+(.078+.047*Math.cos(j*2.46))*u*u+.078*u+v*.036*(1-u);
+      return at(q,y,upper,.147+.071*u,lerp(ink,shadow,.172+.696*u));
     });
   }
 
@@ -96,7 +102,7 @@ function eye(mesh,duke,s){
     return {p:facePoint(x,y,depth,duke),c,uv:[u,v],aux:[s,t,coverage,gradient(x,y,duke)]};
   }
   mesh.grid(56,8,brow,(u,v)=>{
-    const fade=.329*smooth(.23,0,u)+.253*(2*v-1)**4+.203*smooth(.774,1,u);
+    const fade=.347*smooth(.23,0,u)+.285*(2*v-1)**4+.203*smooth(.774,1,u);
     const fiber=.041*Math.sin(106*u-4*v+7*Math.sin(31*u+v));
     const coverage=(.156+.844*smooth(.01,.147,u)*smooth(1,.78,u))*(1-.843*(2*v-1)**4);
     return browPoint(u,v,.067,lerp(hue,rose,fade+fiber),coverage);

@@ -5,7 +5,7 @@ export const groups=[
  ['눈과 시선','eye',[
    ['eyeL','왼눈 뜨기',0,1.35,1],['eyeR','오른눈 뜨기',0,1.35,1],['lookX','시선 좌우'],['lookY','시선 상하'],['iris','눈동자 크기',.65,1.35,1]]],
  ['눈썹과 입','smile',[
-   ['browL','왼쪽 눈썹'],['browR','오른쪽 눈썹'],['browAngle','눈썹 각도'],['mouth','입 벌림',0],['smile','미소'],['blush','볼 홍조',0],['tears','눈물',0]]],
+   ['browL','왼쪽 눈썹'],['browR','오른쪽 눈썹'],['browAngle','눈썹 각도'],['mouth','입 벌림',0],['round','입술 모으기'],['smile','미소'],['blush','볼 홍조',0],['tears','눈물',0]]],
  ['머리카락','wind',[
    ['fringe','앞머리'],['lockL','왼쪽 옆머리'],['lockR','오른쪽 옆머리'],['hair','머릿결'],['wind','바람 세기',0]]],
  ['장신구와 의상','diamond',[
@@ -35,8 +35,10 @@ export function setupControls(onEdit,pieces=null){
     group.open=i<3;
     group.innerHTML='<summary>'+icon(symbol)+title+icon('down')+'</summary>';
     for(const [key,name,min=-1,max=1,rest=0,deg] of rows){
+      if(key==='round'&&!pieces)continue;
       const el=document.createElement('label');
-      el.className='range';el.title='두 번 클릭하면 이 값을 초기화합니다';
+      el.className='range';
+      el.title=(key==='round'?'왼쪽은 입술 펴기, 오른쪽은 오므리기. ':'')+'두 번 클릭하면 이 값을 초기화합니다';
       el.innerHTML='<span>'+name+'</span><input type="range" aria-label="'+name+'" min="'+min+'" max="'+max+'" step="0.01" value="'+rest+'"><output></output>';
       const input=el.querySelector('input');
       params[key]={input,min,max,rest,deg,group};

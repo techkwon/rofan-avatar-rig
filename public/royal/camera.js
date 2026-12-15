@@ -10,7 +10,10 @@ function easeView(full,half,portrait,z){
   return z<=1?mix(full,half,z):mix(half,portrait,z-1);
 }
 export function stageCamera({w,h,zoom,shift,reserve=0,bottom,angle=0,pitch=0,light=0,target=null},bones){
-  const half=Math.max(80,w?57*h/w:80),close=Math.max(36,26*h/w);
+  // A wrapped subtitle can take more than a third of a short stage.
+  // Ease back the lens and lift the shot, keeping the crown and lips in view.
+  const crowd=target||!h?0:Math.max(0,(bottom??0)/h-.2);
+  const half=Math.max(80,w?57*h/w:80),close=Math.max(36*(1+1.84*crowd),26*h/w);
   const head=transform(bones.head,[0,176.6,2]);
   let rise=Math.max(0,head[1]-176.6);
   // Hold a stable field of view through the turn. The hands travel on a
@@ -46,7 +49,7 @@ export function stageCamera({w,h,zoom,shift,reserve=0,bottom,angle=0,pitch=0,lig
   const near=Math.max(4,radius-170),far=radius+190;
   const ph=radius*2/span;
   const lift=bottom==null?(w<640?23:34)+reserve*.48:Math.min(h-56,base)*.5;
-  const y=shift.y-Math.max(0,track(1,0,0))*lift;
+  const y=shift.y-Math.max(0,track(1,0,0))*lift-.63*h*crowd*smooth(1,2,k);
   const projection=[ph*h/w,0,0,0,0,ph,0,0,-2*shift.x/w,2*y/h,-(far+near)/(far-near),-1,0,0,-2*far*near/(far-near),0];
   const matrix=matMul(projection,view);
   function project(p,r=1){

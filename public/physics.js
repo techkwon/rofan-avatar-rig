@@ -1,7 +1,7 @@
 import {clamp,params,manual} from './controls.js';
 const springs={};
 const suspended=new Set(['earring','jewel','jewelL','jewelR','chain','chainL','chainR','cape','brooch','fringe','lockL','lockR']);
-const faceWeights={yaw:11,pitch:10,roll:9,lookX:21,lookY:21,eyeL:18,eyeR:18,mouth:36};
+const faceWeights={yaw:11,pitch:10,roll:9,lookX:21,lookY:21,eyeL:18,eyeR:18,mouth:36,round:36};
 const lerp=(a,b,k)=>a+(b-a)*k;
 function follow(key,drive,rate,drag,dt){
   const spring=springs[key]??={x:0,v:0};

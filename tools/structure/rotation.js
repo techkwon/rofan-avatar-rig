@@ -38,7 +38,9 @@ async function setPose(p){
   do{
     // Join the child frame after its draw callback, including opacity-only changes.
     await new Promise(resolve=>frame.contentWindow.requestAnimationFrame(()=>resolve()));
-    if(page.body.dataset.error||performance.now()-start>30000)
+    // A background tab may suspend both frame callbacks. If the requested
+    // pose is already drawn on return, the elapsed wall time is irrelevant.
+    if(page.body.dataset.error||(page.body.dataset.render!==target&&performance.now()-start>30000))
       throw Error(page.body.dataset.error||'골격 응답 지연 '+target);
   }while(page.body.dataset.render!==target);
 }

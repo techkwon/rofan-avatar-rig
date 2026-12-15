@@ -1,7 +1,7 @@
 // node qa/3d/portrait.mjs — actual portrait meshes and bones, no rasterizer.
 import assert from 'node:assert/strict';
 import {Atelier,stride,fabrics} from '../../public/royal/atelier.js';
-import {sculpt,lipLine} from '../../public/royal/sculpt.js';
+import {sculpt,lipLine,lipForm} from '../../public/royal/sculpt.js';
 import {expression} from '../../public/royal/expression.js';
 import {earring,pin,hinge,dropCenter} from '../../public/royal/earring.js';
 import {perform} from '../../public/royal/engine.js';
@@ -18,32 +18,55 @@ const area=([a,b,c])=>cross(sub(b,a),sub(c,a));
 const limits=[0,1].flatMap(mouth=>[-1,1].map(smile=>({mouth,smile})));
 
 // Match waves 6–8 in materials.js before the two-bone skin transform.
-function morph(v,p,round=false){
+function morph(v,p,round=false,duke=false){
   const left=v[16]<0;
   let dy=0;
-  if(v[15]===6)dy=((left?p.eyeL:p.eyeR)-1)*(v[17]-.41*v[18]*smooth(.56,.94,p.smile));
+  if(v[15]===6){
+    const open=left?p.eyeL:p.eyeR,lift=smooth(.56,.94,p.smile);
+    const t=(Math.abs(v[0])-(duke?3.06:3.11))/(duke?1.689:1.735);
+    const spread=v[17]-.41*Math.max(0,1-t*t)*lift;
+    const depth=v[18]+(v[19]-v[18])*lift;
+    const dz=(1-open)*depth+Math.max(0,open-1)*spread*spread;
+    const q=[v[0],v[1]+(open-1)*spread,v[2]+dz];
+    return round?q.map(Math.fround):q;
+  }
   if(v[15]===7)dy=clamp(-.29*(left?p.browL:p.browR)+p.browAngle*v[17]*.32,-.47,.51);
   if(v[15]===8)dy=v[17]*p.mouth+v[18]*p.smile;
   const dz=v[15]===8?v[19]*p.mouth+.15*v[18]*p.smile:dy*v[19];
   const q=[v[0],v[1]+dy,v[2]+dz];
+  if(v[15]===8&&p.form){
+    const [x,z]=lipForm(v[0],v[1]);
+    q[0]+=x*p.form;q[2]+=z*p.form;
+  }
   return round?q.map(Math.fround):q;
 }
 
-// All smile vectors are parallel. The signed area along the rest normal
-// is affine in smile at any opening. Its minimum on each smile boundary
-// is at one end or at the stationary point of a quadratic in opening.
-// x stays fixed, so the frontal (z) component only needs the corners.
+// Smile vectors are parallel, so signed area is affine in smile. On each
+// smile boundary it is a quadratic in opening and lip form. Test all four
+// corners, minima inside each edge, and the stationary point of a bowl.
+// The frontal projection is bilinear: only its corners need checking.
+const forms=[-.55,1];
+const extremes=limits.flatMap(p=>forms.map(form=>({...p,form})));
 function criticalPoses(tri,n){
-  if(!n[0])return limits;
-  const [a,b,c]=tri.map(v=>v[15]===8?[0,v[17],v[19]]:[0,0,0]);
-  const u=sub(b,a),v=sub(c,a),A=dot(n,cross(u,v));
-  if(A<=0)return limits;
-  const poses=limits.slice();
+  function edges(displace){
+    const [a,b,c]=tri.map(v=>v[15]===8?displace(v):[0,0,0]);
+    return [sub(b,a),sub(c,a)];
+  }
+  const [u,v]=edges(p=>[0,p[17],p[19]]);
+  const [w,z]=edges(p=>{const [x,d]=lipForm(p[0],p[1]);return [x,0,d]});
+  const signed=(x,y)=>dot(n,cross(x,y));
+  const A=signed(u,v),B=signed(w,z),C=signed(u,z)+signed(w,v);
+  if(A<=0&&B<=0)return extremes;
+  const poses=extremes.slice(),det=4*A*B-C*C;
   for(const smile of [-1,1]){
     const [p,q,r]=tri.map(t=>morph(t,{mouth:0,smile}));
-    const D=dot(n,cross(u,sub(r,p)))+dot(n,cross(sub(q,p),v));
-    const mouth=-D/(2*A);
-    if(mouth>0&&mouth<1)poses.push({mouth,smile});
+    const a=sub(q,p),b=sub(r,p),D=signed(u,b)+signed(a,v),E=signed(w,b)+signed(a,z);
+    const add=(mouth,form)=>{
+      if(mouth>=0&&mouth<=1&&form>=forms[0]&&form<=forms[1])poses.push({mouth,form,smile});
+    };
+    if(A>0)for(const f of forms)add(-(D+C*f)/(2*A),f);
+    if(B>0)for(const m of [0,1])add(m,-(E+C*m)/(2*B));
+    if(det>0&&A>0)add((C*E-2*B*D)/det,(C*D-2*A*E)/det);
   }
   return poses;
 }
@@ -118,7 +141,7 @@ for(const duke of [false,true]){
       poles++;
     }else{moving++;if(nearMouth)oral++}
     const poses=criticalPoses(tri,normal);
-    critical+=poses.length-limits.length;
+    critical+=poses.length-extremes.length;
     for(const p of poses)for(const round of [false,true]){
       const shifted=area(tri.map(v=>morph(v,p,round)));
       if(!size){assert.equal(dot(shifted,shifted),0,where);continue}
@@ -161,7 +184,7 @@ for(const duke of [false,true]){
     const b=perform(p,duke);
     assert.deepEqual(b.head,perform({...p,mouth:0,smile:0},duke).head);
     const skin=(v,normal)=>{
-      const a=normal?v.subarray(3,6):morph(v,p),w=normal?0:1;
+      const a=normal?v.subarray(3,6):morph(v,p,false,duke),w=normal?0:1;
       return lerp(transform(b[joint(v)],a,w),transform(b[joints[v[13]]],a,w),v[14]);
     };
     for(const [a,c] of seam)for(const normal of [false,true])

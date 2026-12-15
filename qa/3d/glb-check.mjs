@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {inflateSync} from 'node:zlib';
 import {matMul} from '../../public/royal/math.js';
 import {Atelier,fabrics,stride} from '../../public/royal/atelier.js';
-import {sculpt,zAt} from '../../public/royal/sculpt.js';
+import {sculpt,zAt,lipForm} from '../../public/royal/sculpt.js';
 import {expression} from '../../public/royal/expression.js';
 import {hair} from '../../public/royal/hair.js';
 import {earring} from '../../public/royal/earring.js';
@@ -179,17 +179,18 @@ function geometry({doc,accessors}){
   }
   assert(minY>-.02&&minY<.02&&maxY>1.87&&maxY<1.97);
   assert(face>30&&eyes>950&&blended>1000);
-  assert.equal(shapes,12);
+  assert.equal(shapes,16);
   assert.equal(used.size,skin.joints.length);
   return {meshes:names.size,shapes,vertices,triangles,blended,faceTriangles,height:(maxY-minY).toFixed(4)};
 }
 
 // Rebuild only the sculpt, expression ribbons, hair and jewellery. This
 // checks the actual source geometry without a canvas or network access.
+const mouthTargets=['Open','Smile','Frown','Pucker','Wide'];
 const targetNames={
   eyeL:['Blink.L'],eyeR:['Blink.R'],
   browL:['Raise.L','Angle.L'],browR:['Raise.R','Angle.R'],
-  mouth:['Open','Smile','Frown'],head:['Open','Smile','Frown']
+  mouth:mouthTargets,head:mouthTargets
 };
 const surfaceMaps={face:'face',mouth:'mouth',hair:'hair',strand:'hair'};
 function facialGeometry({doc,accessors},duke){
@@ -198,7 +199,7 @@ function facialGeometry({doc,accessors},duke){
   for(const build of [sculpt,expression,hair,earring])build(ref,duke);
   const v=ref.vertices,joints=[...ref.bones.keys()];
   const bones=doc.skins[0].joints.map(node=>doc.nodes[node].name);
-  let headVertices=0,lipVertices=0,morphChecks=0,maxMorphError=0;
+  let headVertices=0,lipVertices=0,morphChecks=0,maxMorphError=0,normalChecks=0;
   for(const {part:name,map:sourceMap,indices} of ref.groups.values()){
     const mesh=doc.meshes.find(item=>item.name===name);
     assert(mesh,'missing mesh '+name);
@@ -223,6 +224,8 @@ function facialGeometry({doc,accessors},duke){
       const uv=accessors[TEXCOORD_0],pos=accessors[POSITION],weights=accessors[WEIGHTS_0],skin=accessors[JOINTS_0];
       assert.equal(pos.length,ids.length*3,name+' '+kind+' source vertex count');
       const targets=keys.map((_,j)=>accessors[primitive.targets[j].POSITION]);
+      const lighting=kind==='face'?primitive.targets.map(t=>accessors[t.NORMAL]):null;
+      if(lighting)assert(lighting.every(n=>n?.length===pos.length&&n.some(x=>x!==0)),'face normal morphs');
       for(const [index,id] of ids.entries()){
         const i=id*stride,a=joints[v[i+12]],b=joints[v[i+13]];
         if(kind==='brow')assert.equal(accessors[COLOR_0][4*index+3],Math.round(65535*v[i+18]),name+' feather');
@@ -243,14 +246,30 @@ function facialGeometry({doc,accessors},duke){
         if(keys.length){
           const lip=name==='head'&&sourceMap==='portrait'&&kind==='face'&&v[i+15]===8;
           if(lip)lipVertices++;
-          const fixed=name==='head'&&!lip;
-          const dy=fixed?[0,0,0]:name.startsWith('eye')?[-v[i+17]]:name.startsWith('brow')?
-            [.29,.32*v[i+17]]:[v[i+17],v[i+18],-v[i+18]];
+          const oral=lip||(name==='mouth'&&kind==='mouth'&&v[i+15]===8);
+          const fixed=keys===mouthTargets&&!oral;
+          const [dx,depth]=oral?lipForm(v[i],v[i+1]):[0,0];
+          const dy=fixed?[0,0,0,0,0]:name.startsWith('eye')?[-v[i+17]]:name.startsWith('brow')?
+            [.29,.32*v[i+17]]:[v[i+17],v[i+18],-v[i+18],0,0];
           for(let m=0;m<keys.length;m++){
             const delta=targets[m],j=3*index;
+            const form=keys[m]==='Pucker'?1:keys[m]==='Wide'?-.55:0;
+            if(lighting){
+              // The GLB exporter may flip an entire patch to face outwards.
+              const n=accessors[primitive.attributes.NORMAL];
+              const sign=Math.sign(n[j]*v[i+3]+n[j+1]*v[i+4]+n[j+2]*v[i+5]);
+              const {data,first}=ref.facialNormals;
+              const at=9*(id-first)+(form?6:m?3:0);
+              for(let c=0;c<3;c++){
+                const expected=lip?sign*(form||(m===2?-1:1))*data[at+c]/127:0;
+                assert(Math.abs(lighting[m][j+c]-expected)<1e-7,'lip lighting mismatch');
+                if(expected)normalChecks++;
+              }
+            }
             if(fixed)assert(delta[j]===0&&delta[j+1]===0&&delta[j+2]===0,'head morph outside lips');
-            const dz=lip||name==='mouth'?(m===0?v[i+19]:.15*dy[m]):dy[m]*v[i+19];
-            maxMorphError=Math.max(maxMorphError,Math.abs(delta[j]),
+            const dz=form?form*depth:name.startsWith('eye')?v[i+18]:
+              oral?(m===0?v[i+19]:.15*dy[m]):dy[m]*v[i+19];
+            maxMorphError=Math.max(maxMorphError,Math.abs(delta[j]-.01*form*dx),
               Math.abs(delta[j+1]-.01*dy[m]),Math.abs(delta[j+2]-.01*dz));
             morphChecks++;
           }
@@ -261,7 +280,8 @@ function facialGeometry({doc,accessors},duke){
   }
   assert(lipVertices>0,'missing lip wave on portrait');
   assert(maxMorphError<1e-8,'morph displacement mismatch '+maxMorphError);
-  return {headVertices,lipVertices,morphChecks,maxMorphError};
+  assert(normalChecks>1000,'missing lighting motion');
+  return {headVertices,lipVertices,morphChecks,maxMorphError,normalChecks};
 }
 
 function matrix(t,q){
@@ -345,7 +365,8 @@ function animation({doc,accessors}){
       const expected={
         'Blink.L':1-pose.eyeL,'Blink.R':1-pose.eyeR,'Raise.L':-pose.browL,'Raise.R':-pose.browR,
         'Angle.L':pose.browAngle,'Angle.R':pose.browAngle,
-        Open:pose.mouth,Smile:Math.max(0,pose.smile),Frown:Math.max(0,-pose.smile)
+        Open:pose.mouth,Smile:Math.max(0,pose.smile),Frown:Math.max(0,-pose.smile),
+        Pucker:Math.max(0,pose.round??0),Wide:Math.max(0,-(pose.round??0))
       };
       for(const [part,keys] of Object.entries(targetNames)){
         const track=tracks.find(t=>t.path==='weights'&&doc.nodes[t.node].name===part);

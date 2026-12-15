@@ -1,5 +1,5 @@
 import {PI,tau,clamp,smooth,bell,mix,lerp,randomStream,curve,sub,add,mul,norm,cross,dot} from './math.js';
-import {bangs,wisps} from './coiffure.js';
+import {bangs,wisps,templeWaves} from './coiffure.js';
 import {zAt} from './sculpt.js';
 import {browDepth} from './cranium.js';
 
@@ -10,7 +10,7 @@ function makeLock(mesh,duke){
   const random=randomStream(178),detail=randomStream(duke?9637:8129);
   const pale=duke?[.19,.173,.245]:[1.036,.90,.783];
   const dark=duke?[.051,.043,.082]:[.527,.313,.183];
-  return function lock(path,brightness,bone='head',small=0,fly=0){
+  return function lock(path,brightness,bone='head',small=0,fly=0,combed=false){
     const lite=globalThis.regaliaLowMemory===true;
     const seed=random(),width=lite?(small===2?4:small?7:12):(small===2?5:small?9:17);
     const high=path.some(p=>p[2]>3.5);
@@ -32,6 +32,12 @@ function makeLock(mesh,duke){
       const turn=smooth(178.62,175.06,y);
       return [x*(1-.345*tip),y+rise*(fall-(duke?.054:0)),z-.89*tip-.291*turn,
         w*(1-.396*tip),d*(1-.329*tip),r];
+    });
+    // Start the parted locks beneath the hairline. Shape the guide first
+    // so that the cross sections and all of the fibres turn with the root.
+    if(atPart)path=path.map(([x,y,z,w,d,r=0],i)=>{
+      const f=1-smooth(0,1.43,i);
+      return [x,y+.413*f,z-.594*f,w*(1-.83*f),d*(1-.844*f),r];
     });
     // Flow along the skull from the side part towards the nape. Apply
     // one continuous sweep to broad locks and their individual fibres.
@@ -56,15 +62,10 @@ function makeLock(mesh,duke){
     function point(v,j,offset,raised){
       const {p,a,b,w}=frames[Math.round(v*length)];
       const t=j+(p[5]||0),h=Math.cos(t);
-      const root=atPart?1-smooth(.01,.16,v):0;
-      const width=Math.max(.005,p[3]*(1-.75*root)),depth=Math.max(.007,p[4]*(1-.66*root));
+      const width=Math.max(.005,p[3]),depth=Math.max(.007,p[4]);
       const grooves=1+.011*Math.sin(12*t+v*3+seed*tau)+.012*Math.sin(7*t-v*8);
       const x=Math.sin(t)*(width+offset),z=h*(depth*grooves+raised);
       const pos=add(p,add(mul(a,x),mul(b,z)));
-      if(atPart){
-        pos[1]+=.72*(1-smooth(0,.21,v));
-        pos[2]-=.62*root;
-      }
       if(bone==='fringe'){
         // Pull the centre curl closer to the bridge without turning it into
         // a flat strip. Leave the ends free to arc away below the eyes.
@@ -74,15 +75,15 @@ function makeLock(mesh,duke){
       }
       // Comb the temple layers off the outer brow together. A continuous
       // field keeps the fine fibres attached as the lock clears the orbit.
-      if(bone==='lockL'||bone==='lockR'){
+      if(!combed&&(bone==='lockL'||bone==='lockR')){
         const side=Math.sign(pos[0]),q=Math.abs(pos[0]);
         const lift=(1-.856*wisp)*smooth(1.05,3.38,q)*smooth(3.44,7.74,pos[2])*
           smooth(175.32,178.91,pos[1])*smooth(185.41,181.38,pos[1]);
-        pos[0]+=side*(lift*(duke?.596:.542)+wisp*w*(duke?.684:.506));
-        pos[1]+=lift*(duke?1.34:1.125)-wisp*(duke?.181:.176)*w;
-        pos[2]-=lift*(duke?1.095:.919);
+        pos[0]+=side*(lift*(duke?.37:.317)+wisp*w*(duke?.42:.31));
+        pos[1]+=lift*(duke?.64:.466)-wisp*(duke?.237:.243)*w;
+        pos[2]-=lift*(duke?.766:.54);
       }
-      if(pos[2]<6.75&&pos[1]>169.8){
+      if(!combed&&pos[2]<6.75&&pos[1]>169.8){
         const x=pos[0]/.86,z=pos[2]+1.12;
         const side=smooth(1.16,6.59,Math.abs(x))*smooth(6.75,.05,pos[2]);
         const t=side*(.374-smooth(175.28,188.3,pos[1])*.982)*smooth(169.8,174.81,pos[1])*Math.sign(x);
@@ -111,7 +112,8 @@ function makeLock(mesh,duke){
       const d=point(v,angle,0,0);
       const light=(.782+.248*smooth(.016,.31,v)-.041*smooth(.77,1,v))*
           (.82+.146*Math.cos(angle)+.025*Math.sin(7*angle+v*4.6+seed*18));
-      return {...d,c:mul(base,small===2?1.02:light)};
+      const root=atPart?.71+.29*smooth(.064,.329,v):1;
+      return {...d,c:mul(base,root*(small===2?1.02:light))};
     });
     // Separate, tapered fibres lift from each wave. Follow the transported
     // frame so the highlight and the silhouettes turn with the lock.
@@ -158,17 +160,24 @@ function foundation(mesh,duke){
   const roots=lerp(duke?[.075,.055,.085]:[.555,.316,.189],base,duke?.052:.121);
   mesh.grid(168,66,{part:'hair',type:'skin',bone:'head'},(u,v)=>{
     const t=2*u-1,x=split+t*3.16+.158*Math.sin(3.34*v);
+    // Fan the roots away from a shared curved part. The short, fine
+    // strokes follow the arch rather than crossing it in horizontal bands.
     const q=Math.abs(t),rise=v*5.64;
-    const wave=rise+.306*Math.sin(4.64*q)-2.34*Math.sqrt(.025+q*q);
-    const flow=31.22*wave+1.92*Math.cos(15*q-2.1*v);
-    const line=181.36+.231*smooth(.013,.47,q)+.067*Math.sin(t*9);
+    const arch=Math.sqrt(q*q+.002)-.045;
+    const arc=1-Math.exp(-4.81*arch);
+    const flow=rise-arc*(1.58+.331*v)+.173*q+.06*Math.sin(14*t+3*v);
+    const strokes=.087*Math.sin(27*flow+1.51*Math.sin(flow*4.4))+.046*Math.cos(44*flow-.4*t);
+    const line=181.53+.313*arc+.043*Math.sin(t*9)+.031*Math.sin(31*t+v*5);
     const y=line+rise;
-    const part=bell(t/.063);
-    const fall=1.04*smooth(.22,.76,v)+1.24*smooth(.68,1,v);
-    const z=mix(zAt(x,y,duke)-.033,8.167-.031*x*x-fall+browDepth(x,y,duke),smooth(.03,.235,v));
-    const f=smooth(.08,.736,rise+.032*Math.sin(flow)+.062*Math.sin(139*t));
-    const glow=1.017+.102*Math.cos(flow)+.049*Math.cos(.441*flow)+.122*part;
-    return {p:[x,y,z],c:lerp(base,mul(roots,glow),f)};
+    const fall=.82*smooth(.23,.76,v)+1.378*smooth(.62,1,v);
+    const swell=arc*.264+.028*Math.sin(9.47*flow)+.104*strokes;
+    const top=7.917+swell-.069*x*x-fall+browDepth(x,y,duke);
+    const z=mix(zAt(x,y,duke)-.136,top,smooth(.018,.224,v));
+    const f=smooth(.093,.813,rise+.057*Math.sin(119*t)+.057*Math.cos(74*t));
+    const glow=1.013+strokes+.084*bell(t/.023);
+    const light=smooth(.015,.38,v)*(.19+.596*arc+.168*v);
+    const tip=duke?[.202,.175,.262]:[.99,.803,.644];
+    return {p:[x,y,z],c:lerp(base,mul(lerp(roots,tip,light),glow),f)};
   });
   const color=duke?'#221c33':'#b27752';
   mesh.grid(94,42,{part:'hair',type:'hair',bone:'head',color,wrap:true},(u,v)=>{
@@ -208,17 +217,17 @@ function back(lock,duke){
     for(let i=0;i<count;i++){
       const a=1.601+3.081*(i/(count-1)),k=random()*.31+.14;
       const s=Math.sin(a)>.03?1:-1;
-      const end=171.8+(layer?3.26:0)+3.01*random();
+      const end=171.32+(layer?2.92:0)+3.86*random();
       const theta=.818*k;
       const sweep=s*(.086+.233*Math.sin(i*4.74+layer*5.13));
       const w=1.19+random()*.76,r=.63+random()*.5;
-      const target=layer?10.7:8.74;
+      const target=layer?10.23:8.74;
       const bone=s<0?'lockL':'lockR';
-      lock([at(a+k,189.21,1.26,.48,.28),at(a+k,188.27,6.03,w*.88,.71),
-        at(a+theta+sweep*.41,185.39,8.92,w,r+.087,.1),at(a+.09+sweep*.71,181.1,10.19,w*.94,r,-.14),
-        at(a+sweep*.26,181.1+(end-181.1)*.46,10.18,w*.64,.618,.28),
-        at(a-.091*s-sweep*.22,end+1.09,target+.21,.432,.36),
-        at(a-.206*s-sweep*.41,end,target+random()*.944,.01,.007)],
+      lock([at(a+k,189.21,1.26,.48,.28),at(a+k,188.24,5.94,w*.88,.71),
+        at(a+theta+sweep*.41,185.39,8.92,w,r+.087,.1),at(a+.09+sweep*.71,181.1,10.03,w*.94,r,-.14),
+        at(a+sweep*.26,181.1+(end-181.1)*.46,10.09,w*.61,.58,.28),
+        at(a-.091*s-sweep*.22,end+1.09,target+.14,.345,.25),
+        at(a-.12*s-sweep*.57,end,target+random()*.812,.007,.007)],
         .4+.324*random()+(layer?.05:0),bone,layer?1:0,i%3===1?2:0);
     }
   }
@@ -231,6 +240,7 @@ export function hair(mesh,duke){
   bangs(lock,duke);
   wisps(lock,duke);
   crown(lock,duke);
+  templeWaves(lock,duke);
 }
 
 // Fine locks leave the part in staggered arcs. Both ends tuck beneath
@@ -239,16 +249,29 @@ function crown(lock,duke){
   const split=duke?1.47:.64;
   for(const s of [-1,1]){
     const bone=s<0?'lockL':'lockR';
-    for(let i=0;i<8;i++){
-      const h=i*.459+181.955+(s===1?.22:0)+.129*Math.sin(2.51*i+s);
-      const v=Math.min(1,i/5),z=7.552+.097*Math.sin(.8*i+s)-.101*i;
-      const w=.141+.271*v;
-      const root=split+.144*v+.082*Math.cos(4*i+s);
-      const point=(q,y,depth,r)=>[root+s*q,h+y,z+depth,r,.57*r];
-      lock([point(.002,0,0,.022),point(.206,.484+.111*v,.29,w*.83),
-        point(.736,.865+.294*v,.59+.29*v,w),point(1.419,.991+.624*v,.746+.361*v,w*.814),
-        point(2.096,1.023+.786*v,.411+.353*v,.083),point(2.891,1.32,.155,.003)],
-        (duke?.168:.37)+.078*Math.sin(i*4.32)+.307*v,bone,1);
+    // Long waves turn into the fringe at different heights. The upper
+    // pair meet the arcs from the crown so the hairline is continuous.
+    for(let i=0;i<4;i++){
+      const a=s<0?.193:-.072,r=split+s*.032+.089*Math.sin(3.61*i+s);
+      const point=(x,y,z,w)=>[r+s*x*(1+.076*i),y+a+i*.797+.09*i*x,
+        z-i*(.18+.038*i),w*(1+.156*i),w*.73];
+      lock([point(-.07,181.9,7.31,.077),point(.081,182.737,8.011,.327),
+        point(.618,183.442,8.442,.529),point(1.561,183.651,8.773,.681),
+        point(2.7,182.748,8.823,.632),point(3.06,181.29,8.939,.406),
+        point(2.964,180.1,8.71,.108),point(2.693,179.47,8.41,.005)],
+      (duke?.347:.596)+.071*i+.072*s,bone,1);
+    }
+    // The crown rolls backward over the skull from a narrow, curved
+    // part. Underlying locks bridge the valley as the fringe separates.
+    for(let i=0;i<4;i++){
+      const a=i*.716,root=split+.117*Math.sin(1.6*i+s),lift=(s<0?.192:-.089);
+      lock([[root-.14*s,184.5+a,6.7-.41*a,.12,.089],
+        [root+.076*s,186.04+a+lift,7.1-.649*a,.567,.468],
+        [root+.799*s,187.31+a+lift,7.14-1.078*a,.792,.582],
+        [root+2.31*s,187.78+a*.85+lift,6.581-1.443*a,.973,.61],
+        [root+4.07*s,187.13+a*.59,6.739-1.351*a,.571,.351],
+        [root+5.28*s,185.99+a*.531,6.253-1.323*a,.006,.004]],
+      (duke?.387:.621)+.083*Math.sin(4*i+s),bone,1);
     }
   }
 }

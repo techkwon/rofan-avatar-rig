@@ -121,6 +121,80 @@ export function bangs(lock,duke){
   }
 }
 
+// A lock follows the scalp from the part over the helix, then releases
+// in a shallow S. Each knot is [azimuth, height, radius, half width].
+// These guides are already combed in head space, including the turn at
+// the back. They still share the moving temple bones and wind response.
+export function templeWaves(lock,duke){
+  const lite=globalThis.regaliaLowMemory===true;
+  for(const s of [-1,1]){
+    const bone=s<0?'lockL':'lockR',side=s<0?-.34:.21;
+    function sweep(keys,light,phase,loops=1){
+      const path=keys.map(([a,y,r,w],i)=>{
+        const t=i/(keys.length-1),wave=Math.sin(t*6.2+phase);
+        const theta=(a+side*8*(1-t)+t*wave*(duke?5.6:3.2))*s*Math.PI/180;
+        const crown=Math.min(1,Math.max(0,(y-186)/3));
+        const enter=Math.max(0,1-t*2.06);
+        const radius=r+t*(duke?.33:.284)*wave-.44-1.24*enter-.62*crown-.61*t*t;
+        const h=y+side*(.55+wave)+t*t*(duke?1.03:.812)*Math.sin(phase*2.3+s)-crown*.38;
+        const width=w*(.623+.179*wave+.125*Math.sin(phase*3.9));
+        return [.86*radius*Math.sin(theta),h,radius*Math.cos(theta)-1.12,width,width*.528,s*wave*.39];
+      });
+      lock(path,light-(duke?.156:0),bone,1,lite?0:1,true);
+      // Lift one or two very fine, tapered fibres across the highlight.
+      if(lite)return;
+      for(let j=0;j<loops;j++){
+        const tip=j?-.21:.32;
+        const fibre=path.map(([x,y,z,w],i)=>{
+          const t=i/(path.length-1),u=Math.sin(Math.PI*t);
+          const spread=(.534+.43*Math.sin(t*8+phase+j*3))*w+.151*u;
+          const q=(.5*w+.304)*u*Math.sin(t*6.1+phase+j*2.97)+t*tip;
+          const radius=.003+(.022+.034*w)*u;
+          return [x+spread*x*.092,y+q,z+spread*(z+1.12)*.093,radius,radius*.65];
+        });
+        lock(fibre,(j?.55:.972)-(duke?.09:0),bone,2,0,true);
+      }
+    }
+    // Raised crown, turned ends, alternating over- and under-layers.
+    sweep([[17,187,6.2,.19],[37,189.95,6.12,.53],[60,189.32,7.6,.69],
+      [79,187.7,9,.75],[98,186.85,10.07,.52],[110,185.82,10.73,.22],[121,184.1,10.96,.006]],.69,.37,2);
+    sweep([[28,188,7.6,.18],[45,188.99,8.74,.65],[60,187.57,10.11,.89],
+      [78,185.86,11.12,.68],[94,185.48,11.19,.32],[105,185.64,11.33,.14],[113,186.06,10.95,.005]],.79,2.23);
+    sweep([[24,186.8,8,.14],[42,187.47,10.79,.67],[55,186,11.63,.94],
+      [72,183.82,11.92,.84],[92,182.37,11.63,.68],[113,181.33,11.88,.52],
+      [129,179.39,11.77,.25],[134,177.33,11.34,.008]],.595,5.4,2);
+    sweep([[31,185.45,10.14,.16],[48,184.54,12.04,.49],[65,182.1,12.98,.62],
+      [80,181.7,12.3,.52],[94,182.71,11.83,.21],[102,183.13,11.59,.084],
+      [112,182.77,11.76,.005]],.793,3.12,2);
+    sweep([[33,184,10.58,.16],[49,182.24,11.92,.65],[69,180.1,12.99,.79],
+      [85,179.45,12.28,.63],[103,179.9,11.64,.43],[117,179.31,11.93,.21],
+      [125,177.46,11.55,.005]],.626,4.39);
+    sweep([[45,182.6,10.71,.08],[63,180.81,12.63,.34],[77,179.51,12.7,.325],
+      [93,179.75,12.31,.18],[110,181.17,11.98,.115],[123,181.24,12.06,.005]],.883,1.42,2);
+    sweep([[44,181.14,9.91,.17],[59,179.36,11.7,.53],[71,178.1,11.35,.69],
+      [85,177.83,11.19,.47],[100,178.63,11.17,.31],[111,179.52,11.64,.006]],.73,3.8);
+    sweep([[66,180.23,10.44,.21],[85,179.74,11.09,.59],[101,178.12,11.31,.65],
+      [113,176.16,11.58,.48],[121,175.55,11.83,.24],[129,176.68,11.64,.007]],.642,.58,2);
+    // Loose tips above the ear catch the rim light between larger waves.
+    sweep([[37,185.9,10.7,.017],[52,184.32,12.71,.142],[66,184.09,13.42,.186],
+      [81,184.74,12.38,.091],[98,184.24,11.62,.042],[110,182.76,11.53,.004]],.901,4.83);
+    sweep([[50,182.5,11.2,.026],[61,181.71,13.18,.118],[74,180.64,13.88,.171],
+      [84,180.61,13.16,.126],[93,181.4,12.46,.071],[99,182.39,12.16,.005]],.936,2.8);
+    sweep([[76,181.61,11.42,.038],[85,180.08,12.18,.142],[92,178.84,12.43,.156],
+      [104,178.04,12.59,.109],[115,178.81,12.36,.048],[119,180.01,11.97,.005]],.84,1.17);
+    // Offset the curls at the back to keep the silhouette irregular as
+    // the camera moves past profile. Ends turn down towards the collar.
+    for(let i=0;i<6;i++){
+      const a=91+i*13.41+s*4.35,h=Math.cos(i*3.59+s),twist=7*Math.sin(2.82*i+2*s);
+      const drift=(i%2?.63:1.33)*(1-i*.091);
+      sweep([[a-18,188,5.48,.21],[a-8,187.74,8.49,.641],[a,185.33+h,10.27,.87],
+        [a+(13+twist)*drift,183+h,11.24,.761],[a+22*drift,181.49+h,11.58,.681],
+        [a+(24-twist)*drift,179.43,11.43,.48],[a+19*drift,177+h,11.68,.291],
+        [a+(23+twist)*drift,174.31+1.71*h,10.98,.006]],.625+.14*h,i*1.86+s,1);
+    }
+  }
+}
+
 // Fine tapering curls trace separate paths in front of the broad silhouettes.
 export function wisps(lock,duke){
   for(const s of [-1,1]){

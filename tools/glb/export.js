@@ -1,7 +1,7 @@
 import {fabrics,stride} from '../../public/royal/atelier.js';
 import {loadModel} from '../../public/royal/model.js';
 import {clamp} from '../../public/royal/math.js';
-import {zAt} from '../../public/royal/sculpt.js';
+import {zAt,lipForm} from '../../public/royal/sculpt.js';
 import {BinaryScene} from './binary.js';
 import {rig,animate} from './rig.js';
 import {bake} from './bake.js';
@@ -16,7 +16,8 @@ function linear(value){
   return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
 }
 
-// Eyelids and brows follow a surface slope. Mouth opening has its own
+// The single glTF blink per side uses the relaxed closure depth.
+// Brows follow a surface slope. Mouth opening has its own
 // sagittal displacement around the condyles, independent of smiling.
 function expressions(part){
   const side=part.endsWith('L')?'L':'R';
@@ -27,10 +28,13 @@ function expressions(part){
     {name:'Raise.'+side,dy:()=>.29,value:p=>-p[part]},
     {name:'Angle.'+side,dy:(v,i)=>v[i+17]*.32,value:p=>p.browAngle}
   ];
+  // Offset selects the matching position and SNORM8 normal triplet.
   if(part==='mouth'||part==='head')return [
-    {name:'Open',dy:(v,i)=>v[i+17],value:p=>p.mouth},
-    {name:'Smile',dy:(v,i)=>v[i+18],value:p=>Math.max(0,p.smile)},
-    {name:'Frown',dy:(v,i)=>-v[i+18],value:p=>Math.max(0,-p.smile)}
+    {name:'Open',offset:0,scale:1,value:p=>p.mouth},
+    {name:'Smile',offset:3,scale:1,value:p=>Math.max(0,p.smile)},
+    {name:'Frown',offset:3,scale:-1,value:p=>Math.max(0,-p.smile)},
+    {name:'Pucker',offset:6,scale:1,value:p=>Math.max(0,p.round??0)},
+    {name:'Wide',offset:6,scale:-.55,value:p=>Math.max(0,-(p.round??0))}
   ];
   return [];
 }
@@ -77,13 +81,14 @@ function patches(model,batch){
 
 function primitive(file,model,batch,patches,kind,material,tex,keys){
   const {vertices:v,indices}=model,count=patches.reduce((n,p)=>n+p.count,0);
-  const head=batch.part==='head',portrait=batch.map==='portrait'&&kind==='face';
+  const oral=batch.part==='head'||batch.part==='mouth',portrait=batch.map==='portrait'&&kind==='face';
   // glTF 2.0 §3.7.2.1 requires flat normals when NORMAL is absent. This
   // preserves the connected cut of each stone without splitting its facets.
   const position=new Float32Array(count*3),normal=kind==='jewel'?null:new Float32Array(count*3);
   const uv=tex?new Float32Array(count*2):null;
   const color=new Uint16Array(count*4),joints=new Uint8Array(count*4),weights=new Float32Array(count*4);
   const deltas=keys.map(()=>new Float32Array(count*3));
+  const lighting=portrait&&model.facialNormals?keys.map(()=>new Float32Array(count*3)):null;
   const triangles=[];
   let cursor=0;
   for(const {start,end,first,count:n,sign} of patches){
@@ -117,11 +122,25 @@ function primitive(file,model,batch,patches,kind,material,tex,keys){
       // glTF requires the same target count on all primitives of a mesh.
       // Only the lip wave on the portrait moves. Keep ears, shading patches
       // and cheek projection coordinates at zero displacement.
-      if(head&&(!portrait||v[i+15]!==8))continue;
+      if(oral){
+        if(v[i+15]!==8||(!portrait&&kind!=='mouth'))continue;
+        const [dx,dz]=lipForm(v[i],v[i+1]);
+        const moves=[0,v[i+17],v[i+19], 0,v[i+18],.15*v[i+18], dx,0,dz];
+        keys.forEach(({offset,scale},m)=>{
+          for(let c=0;c<3;c++){
+            deltas[m][j+c]=.01*scale*moves[offset+c];
+            if(lighting){
+              const {first:faceStart,data}=model.facialNormals;
+              lighting[m][j+c]=sign*scale*data[9*(index-faceStart)+offset+c]/127;
+            }
+          }
+        });
+        continue;
+      }
       keys.forEach((key,m)=>{
         const dy=.01*key.dy(v,i);
         deltas[m][j+1]=dy;
-        deltas[m][j+2]=v[i+15]===8?(key.name==='Open'?.01*v[i+19]:dy*.15):dy*v[i+19];
+        deltas[m][j+2]=v[i+15]===6?.01*v[i+18]:dy*v[i+19];
       });
     }
     for(let t=start;t<end;t+=3){
@@ -144,7 +163,10 @@ function primitive(file,model,batch,patches,kind,material,tex,keys){
   if(uv)attributes.TEXCOORD_0=file.accessor(uv,'VEC2',ARRAY_BUFFER);
   if(!tex?.white)attributes.COLOR_0=file.accessor(color,'VEC4',ARRAY_BUFFER,false,true);
   const result={attributes,material,indices:file.accessor(new Index(triangles),'SCALAR',ELEMENT_ARRAY_BUFFER)};
-  if(keys.length)result.targets=deltas.map(d=>({POSITION:file.accessor(d,'VEC3',ARRAY_BUFFER,true)}));
+  if(keys.length)result.targets=deltas.map((d,i)=>({
+    POSITION:file.accessor(d,'VEC3',ARRAY_BUFFER,true),
+    ...(lighting?{NORMAL:file.accessor(lighting[i],'VEC3',ARRAY_BUFFER)}:{})
+  }));
   return result;
 }
 

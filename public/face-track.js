@@ -106,6 +106,9 @@ function faceDrive(face,aspect){
   raw.lookX=has('eyeLook')?gazeX*.93:geo?.lookX??0;
   raw.lookY=has('eyeLook')?gazeY*1.88:geo?.lookY??0;
   raw.mouth=scores.jawOpen==null?geo?.mouth??0:clamp((get('jawOpen')-.36*get('mouthClose')-.018)*1.76);
+  // Puckering moves the corners together independently of the jaw.
+  // Use the stronger rounding cue, as a funnel often also drives pucker.
+  raw.round=signed(Math.max(1.19*get('mouthPucker'),1.33*get('mouthFunnel'))-1.57*mean('mouthStretch'));
   raw.smile=has('mouthSmile')||has('mouthFrown')?
     signed(mean('mouthSmile')*1.3-mean('mouthFrown')*1.66-.17*get('mouthPucker')):geo?.smile??0;
   return raw;
@@ -122,7 +125,7 @@ function expression(raw,reference,mirror,body){
     roll:signed(sign*dead(delta('roll'),.8*degree)/(15*degree)-.62*(body.bodyX??0)+.076*(body.sway??0)),
     lookX:signed(sign*dead(delta('lookX'),.058)),lookY:signed(dead(delta('lookY'),.065)),
     browAngle:signed(dead(delta('browAngle'),.047)),mouth:clamp(delta('mouth')),
-    smile:signed(dead(delta('smile'),.036))
+    smile:signed(dead(delta('smile'),.036)),round:signed(dead(delta('round'),.068))
   };
   for(const side of ['L','R']){
     const from=mirror?side:side==='L'?'R':'L';
@@ -135,7 +138,7 @@ function expression(raw,reference,mirror,body){
 function ease(state,target,dt,rate){
   for(const k in target)state[k]??=0;
   for(const k in state){
-    const speed=!target?10:k==='mouth'?54:k==='eyeL'||k==='eyeR'?59:rate;
+    const speed=!target?10:(k==='mouth'||k==='round')?54:k==='eyeL'||k==='eyeR'?59:rate;
     const next=mix(state[k],target?.[k]??0,1-Math.exp(-speed*dt));
     state[k]=Math.abs(next)<.0001?0:next;
   }
@@ -156,7 +159,7 @@ export function createTracking(){
       restFace={...face};
       // A blink, broad grin or spoken syllable is not a neutral bias.
       for(const k of ['eyeL','eyeR','mouth'])if(Math.abs(restFace[k])>.16)restFace[k]=0;
-      for(const k of ['browL','browR','browAngle','smile'])if(Math.abs(restFace[k])>.45)restFace[k]=0;
+      for(const k of ['browL','browR','browAngle','smile','round'])if(Math.abs(restFace[k])>.45)restFace[k]=0;
       waitFace=false;
     }
     if(waitBody&&body&&time<=bodyUntil){
@@ -210,7 +213,7 @@ export function createTracking(){
     if(goal&&strength!==1){
       const gain=Number.isFinite(strength)?clamp(strength,0,2):1;
       for(const k of ['eyeL','eyeR'])goal[k]=clamp(gain*goal[k],-1,.35);
-      for(const k of ['smile','browL','browR','browAngle'])goal[k]=signed(gain*goal[k]);
+      for(const k of ['smile','round','browL','browR','browAngle'])goal[k]=signed(gain*goal[k]);
       goal.mouth=clamp(gain*goal.mouth);
     }
     ease(faceValues,goal,dt,32);

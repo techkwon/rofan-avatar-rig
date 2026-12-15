@@ -51,6 +51,8 @@ const snapshot=composite();
 const movie=recorder($('#record'),toast,recordOutput);
 let framing=null,automaticBg=true;
 let book,rehearsal=null,staging=null;
+let freeView=false;
+const sceneView=$('#sceneView');
 let paint,model,character='prince',emotion=0,motion=-1,scene=-1,motionStart=0,sceneStart=0,
     zoom=1,targetZoom=1,demo=false,demoStart=0,demoStep=-1,sound=false,time=0,manualMode=false;
 let w=0,h=0,lastTime=0,uiTime=-1,shownEmotion=-1,shownZoom=-1,toastTimer,spoken='',poseNow;
@@ -231,13 +233,23 @@ function clearOffsets(){
   for(const [k,{rest}] of Object.entries(params))if(!['intensity','glint','force'].includes(k))manual[k]=rest;
   manualMode=false;
 }
-function beginScene(i,part=null){
+// A camera move is independent of the dialogue clock. A new scene returns
+// to the authored shots, except when replaying a take with a chosen view.
+function frameScene(distance=targetZoom){
+  if(!royal||scene<0||demo)return;
+  freeView=true;
+  targetZoom=distance;
+  sceneView.value=[0,1,2].includes(distance)?String(distance):'custom';
+}
+function beginScene(i,part=null,view=null){
   ink?.normal();ink?.show(false);
   mirror.stop();
-  custom?.front();
+  custom?.front(view?.azimuth,view?.elevation);
+  freeView=false;sceneView.value='auto';sceneView.hidden=!royal||demo;
   if(!part)voice?.prepare(character,i);
   rehearsal=part;book.active(!!part);
   shift.x=shift.y=0;scene=i;sceneStart=time;motion=-1;spoken='';
+  if(view)frameScene(view.zoom);
   select('#scenes button',i);select('#motions button',-1);
   effects.burst(w/2,h*.47,'scene');chime('scene');
 }
@@ -254,6 +266,7 @@ function updateDemo(){
   $('#demo').setAttribute('aria-label',demo?'데모 정지':'라이브 데모');pressed($('#demo'),demo);
 }
 function stop(){
+  freeView=false;
   reel?.stop();ink?.resume();
   voice?.clear();
   if(model){selection++;pendingCast=null}
@@ -308,6 +321,7 @@ function closeStudy(){
 }
 function viewAngle(degrees,elevation=0){
   if(!royal)return;
+  if(scene>=0&&!demo){frameScene();custom.front(degrees,elevation);return}
   closeStudy();mirror.stop();stop();clearOffsets();emotion=0;
   pointer.x=pointer.y=shift.x=shift.y=0;targetZoom=2;
   manualMode=true;$('#track').checked=false;
@@ -317,7 +331,7 @@ function editControl(key){
 mirror.stop();stop();emotion=0;manualMode=true;
     if(['yaw','pitch','roll','lookX','lookY'].includes(key))$('#track').checked=false;
     if(['stepL','stepR','kneeL','kneeR','footL','footR','jump','wristL','wristR','salute','armL','armR','cape','invite','wave','elbowL','elbowR','heelL','heelR'].includes(key))targetZoom=0;
-    if(['mouth','smile','iris','browAngle','browL','browR','blush','tears','eyeL','eyeR','squintL','squintR','archL','archR','cornerL','cornerR','press','wide','pucker'].includes(key)&&targetZoom<1)targetZoom=1.75;
+    if(['mouth','round','smile','iris','browAngle','browL','browR','blush','tears','eyeL','eyeR','squintL','squintR','archL','archR','cornerL','cornerR','press','wide','pucker'].includes(key)&&targetZoom<1)targetZoom=1.75;
     if(key==='breath')$('#breathe').checked=false;
     if(key==='eyeL'||key==='eyeR')$('#blink').checked=false;
 }
@@ -360,8 +374,10 @@ function setup(){
         if(demo)return {title:'라이브 데모 처음부터 녹화',start:startDemo};
         if(scene<0)return null;
         const key=character,index=scene,part=rehearsal;
+        const view=freeView?{zoom:targetZoom,azimuth:$('#azimuth').valueAsNumber,
+          elevation:$('#elevation').valueAsNumber}:null;
         return {title:'이 장면 처음부터 녹화',start:()=>{
-          stop();setCast(key);clearOffsets();beginScene(index,part);
+          stop();setCast(key);clearOffsets();beginScene(index,part,view);
         }};
       }
     });
@@ -436,8 +452,14 @@ function setup(){
     });
   };
   for(const b of $$('#camera button'))b.onclick=()=>{
-    if(reel.active||demo||scene>=0)stop();
+    if(reel.active||demo||(!royal&&scene>=0))stop();
     ink?.closeup();targetZoom=+b.dataset.zoom;shift.x=shift.y=0;chime('click');
+    frameScene();
+  };
+  sceneView.onchange=()=>{
+    shift.x=shift.y=0;
+    if(sceneView.value==='auto'){freeView=false;custom.front()}
+    else frameScene(Number(sceneView.value));
   };
   $$('#backdrop button').forEach(b=>b.onclick=()=>{automaticBg=false;chooseBg(b.dataset.bg)});
   $$('#mobile button').forEach((b,i)=>b.onclick=()=>{
@@ -491,7 +513,7 @@ function setup(){
     if($('#study').hasAttribute('open')){if(e.key==='Escape')closeStudy();return}
     if($('#scriptbook').hasAttribute('open')){if(e.key==='Escape')book.close();return}
     if(e.key==='Escape'){stop();if(document.body.classList.contains('clean'))$('#focus').click()}
-    if(e.target instanceof Element&&e.target.matches('button,input,summary')||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.target instanceof Element&&e.target.matches('button,input,select,summary')||e.ctrlKey||e.metaKey||e.altKey)return;
     if(/^[1-9]$/.test(e.key))$$('#expressions button')[+e.key-1]?.click();
     if(e.key===' '){e.preventDefault();$('#demo').click()}
     if(royal&&e.key.toLowerCase()==='r')$('#front').click();
@@ -521,11 +543,13 @@ canvas.onpointerdown=e=>{
   if(demo||reel.active)stop();
   canvas.setPointerCapture?.(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(e.shiftKey||e.button===2)drag={x:e.clientX-shift.x,y:e.clientY-shift.y};
-  if(fingers.size===2){if(scene>=0)stop();dist=pinch();drag=grab=null;custom?.release();pull={};return}
+  if(fingers.size===2){if(scene>=0&&!royal)stop();dist=pinch();drag=grab=null;custom?.release();pull={};return}
   if(drag)return;
   effects.burst(e.offsetX,e.offsetY,'touch');
   if(ink&&poseNow&&ink.partAt(e.offsetX,e.offsetY,poseNow))return;
-  if(royal&&scene>=0)stop();
+  if(royal&&scene>=0){
+    if(custom.grab||e.altKey)stop();else frameScene();
+  }
   const hit=scene<0&&poseNow&&(royal?((custom.grab||e.altKey)&&grip(e.offsetX,e.offsetY,poseNow)):
       (ink?.pick||pickClassic)(e.offsetX,e.offsetY,poseNow,character));
   if(hit){
@@ -545,6 +569,7 @@ canvas.onpointermove=e=>{
   if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(fingers.size===2){
     const n=pinch();targetZoom=clamp(targetZoom+(n-dist)/200,0,2.38);dist=n;
+    frameScene();
   }else if(drag){
     shift.x=clamp(e.clientX-drag.x,-w*.38,w*.38);shift.y=clamp(e.clientY-drag.y,-h*.6,h*.55);
   }else if(grab){
@@ -563,7 +588,12 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 };
 canvas.ondblclick=()=>{if(royal)custom.front();ink?.closeup();shift.x=shift.y=0};
 canvas.onpointerleave=()=>{if(!fingers.size)pointer.x=pointer.y=0};
-canvas.onwheel=e=>{e.preventDefault();ink?.closeup();if(reel.active||demo||scene>=0)stop();targetZoom=clamp(targetZoom-e.deltaY*(e.deltaMode===1?.05:.002),0,2.38)};
+canvas.onwheel=e=>{
+  e.preventDefault();ink?.closeup();
+  if(reel.active||demo||(!royal&&scene>=0))stop();
+  targetZoom=clamp(targetZoom-e.deltaY*(e.deltaMode===1?.05:.002),0,2.38);
+  frameScene();
+};
 function size(){
   w=stage.clientWidth;h=stage.clientHeight;
   if(!w||!h)return;
@@ -612,7 +642,7 @@ function draw(now){
   const act=perform({time,character,emotion,strength:+$('#strength').value/100,motion,motionTime:time-motionStart,scene,sceneTime:time-sceneStart,rehearsal});
   staging=act.staging;
   if(act.motionDone){motion=-1;select('#motions button',-1)}
-  if(scene>=0&&act.sceneDone){scene=-1;rehearsal=null;voice?.clear();book.active(false);select('#scenes button',-1);$('#dialogue').hidden=true;$('.identity').hidden=false}
+  if(scene>=0&&act.sceneDone){scene=-1;freeView=false;rehearsal=null;voice?.clear();book.active(false);select('#scenes button',-1);$('#dialogue').hidden=true;$('.identity').hidden=false}
   if(scene>=0){
     if(spoken!==act.text){
       $('#dialogue').hidden=false;$('.identity').hidden=true;
@@ -622,7 +652,7 @@ function draw(now){
     }
     if(!rehearsal)voice?.play(character,scene,act,time-sceneStart);
     $('.progress').style.transform='scaleX('+act.progress+')';
-    targetZoom=act.zoom;
+    if(!freeView)targetZoom=act.zoom;
   }
   const zoomRate=targetZoom===0?8.8:scene>=0?3.9:6.4;
   zoom+=(targetZoom-zoom)*(1-Math.exp(-elapsed*zoomRate));
@@ -639,7 +669,7 @@ function draw(now){
     if(royal){
       if(staging)custom.act(p,time,staging.motion,time-staging.motionTime,null,act.beat);
       else custom.act(p,time,motion,motionStart,scenes[character][scene]?.lines,act.beat);
-      const cam=custom.camera(dt,demo?time-demoStart:null,act,scene);
+      const cam=custom.camera(dt,demo?time-demoStart:null,act,freeView?-1:scene);
       const panel=scene>=0?$('#dialogue'):$('#dock');
       const bottom=panel.offsetHeight?h-panel.offsetTop:0;
       poseNow=paint(model,p,{w,h,zoom,shift,hidden,wire,bottom,...cam,environment:backdrop.lights[stage.dataset.bg]});
@@ -700,6 +730,12 @@ function openView(){
     if(view==='#motion'){if(ink)reel.launch();else startDemo()}
     if(view==='#camera'||view.endsWith('-camera'))$('#mirror').click();
     if(view==='#demo')startDemo();
+    const role=/^#(?:prince|duke)-scene-([1-3])(-face)?$/.exec(view);
+    if(royal&&role){
+      const close=role[2]?{zoom:2,azimuth:key==='prince'?27:-27,elevation:0}:null;
+      if(close)zoom=close.zoom;
+      beginScene(Number(role[1])-1,null,close);
+    }
     if(ink){
       ink.show(view.endsWith('-parts'));
       if(view.endsWith('-wave')){zoom=targetZoom=0;startMotion(10)}
@@ -722,7 +758,9 @@ async function init(){
     const [modelLib,graphics,controls]=await Promise.all([import('./royal/model.js'),import('./royal/engine.js'),import('./royal/director.js')]);
     loadModel=modelLib.loadModel;renderer=graphics.theatre;
     grip=controls.grip;pieces=controls.pieces;
-    custom=controls.director(toast,()=>{if(demo||scene>=0)stop()});
+    custom=controls.director(toast,parts=>{
+      if(demo||(parts&&scene>=0))stop();else frameScene();
+    });
     canvas.setAttribute('aria-label','3D 캐릭터 무대 · 드래그로 회전 · 휠로 확대 · G로 부위 조작 · R로 정면');
   }else{
     const [modelLib,graphics]=await Promise.all([import('./model.js'),safe?import('./compat.js'):import('./renderer.js')]);

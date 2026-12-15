@@ -47,6 +47,16 @@ function upload(gl,model){
     gl.vertexAttribPointer(i,size,gl.FLOAT,false,stride*4,offset*4);
     offset+=size;
   });
+  if(model.facialNormals){
+    const {first,data}=model.facialNormals;
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,model.vertices.length/stride*9,gl.STATIC_DRAW);
+    gl.bufferSubData(gl.ARRAY_BUFFER,first*9,data);
+    for(let i=0;i<3;i++){
+      gl.enableVertexAttribArray(6+i);
+      gl.vertexAttribPointer(6+i,3,gl.BYTE,true,9,i*3);
+    }
+  }
   const faces=gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,model.indices,gl.STATIC_DRAW);
@@ -140,7 +150,7 @@ export function theatre(canvas){
   const caster=light.fb?compile(gl,depthFragment):null;
   const cache=new Map(),studios=new WeakMap(),palette=new Float32Array(52*16);
   let expose;
-  const uniform=new Float32Array(values.length);
+  const uniform=new Float32Array(4*Math.ceil(values.length/4));
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
   gl.clearColor(0,0,0,0);
   return function paint(model,p,opts){

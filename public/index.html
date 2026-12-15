@@ -89,7 +89,17 @@
         <div id="name">카이엘</div><div id="roman">KAEL</div>
       </div>
       <div id="dialogue" hidden>
-        <div><strong id="actor"></strong><small id="sceneName"></small><button id="endScene" title="연기 종료" aria-label="연기 종료"><i data-icon="x"></i></button></div>
+        <div>
+          <strong id="actor"></strong><small id="sceneName"></small>
+          <select class="royal" id="sceneView" aria-label="연기 중 카메라 구도" title="대사 도중에도 회전하고 확대할 수 있습니다">
+            <option value="auto">자동 연출</option>
+            <option value="0">전신</option>
+            <option value="1">상반신</option>
+            <option value="2">얼굴</option>
+            <option value="custom" hidden disabled>직접 조정</option>
+          </select>
+          <button id="endScene" title="연기 종료" aria-label="연기 종료"><i data-icon="x"></i></button>
+        </div>
         <p id="line" aria-live="polite"></p><div class="progress"></div>
       </div>
       <div id="dock">

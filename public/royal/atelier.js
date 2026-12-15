@@ -20,6 +20,7 @@ function frame(tangent){
 export class Atelier {
   constructor(){
     this.vertices=new Float32Array(stride*131072);
+    this.facialNormals=null;
     this.count=0;this.groups=new Map();this.bones=new Map();this.textures=new Map();
   }
   texture(name,source){this.textures.set(name,source)}
@@ -129,6 +130,6 @@ export class Atelier {
       at+=indices.length;
     }
     return {vertices:this.vertices.subarray(0,this.count*stride),indices:triangles,batches,
-      joints:[...this.bones.keys()],textures:this.textures};
+      joints:[...this.bones.keys()],textures:this.textures,facialNormals:this.facialNormals};
   }
 }

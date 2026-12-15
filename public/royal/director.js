@@ -89,7 +89,7 @@ export function director(toast,manual){
   }
   $('#front').onclick=()=>{manual();front()};
   $('#rotate').onclick=()=>{mode(false);toast('무대를 드래그해 시점을 바꿔 보세요')};
-  $('#grab').onclick=()=>{manual();mode(true);spinCamera(false);toast('인물의 움직일 부위를 드래그하세요')};
+  $('#grab').onclick=()=>{manual(true);mode(true);spinCamera(false);toast('인물의 움직일 부위를 드래그하세요')};
   $('#orbit').onclick=()=>{manual();mode(false);spinCamera(!auto)};
   function start(e){
     spinCamera(false);

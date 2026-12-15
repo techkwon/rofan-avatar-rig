@@ -1,4 +1,4 @@
-import {tau,bell,smooth,lerp,mix,clamp,profile} from './math.js';
+import {tau,bell,smooth,lerp,mix,clamp,profile,cross,dot,norm,sub} from './math.js';
 
 import {stride} from './atelier.js';
 import {browDepth,facialPlane,hinge,jawTravel,jawHeight,ramusDepth} from './cranium.js';
@@ -205,6 +205,15 @@ export function lipLine(x,duke){
   return {r,y,gap,crease,opening:arc**1.31,smile:(.419*t*t-.062)*smooth(1.55,1,r)};
 }
 
+// Centimetres at full lip rounding. Compress both corners and project the
+// central pads. Fall off before the nostrils, jaw crease and outer cheeks.
+// The aperture and the skin use the same field, including when closed.
+export function lipForm(x,y){
+  const side=Math.abs(x),height=Math.abs(y-170.94);
+  const mask=smooth(4.02,1.58,side)*smooth(1.92,.48,height);
+  return [-.241*x*mask,.333*mask*smooth(2.77,.34,side)];
+}
+
 function skull(mesh,duke){
   const warm=duke?[.903,.766,.746]:[.995,.885,.816];
   const shade=duke?[.548,.339,.341]:[.718,.43,.35];
@@ -394,10 +403,45 @@ function blendJaw(mesh,start){
     for(let k=3;k<6;k++)v[at+k]/=l;
   }
 }
+// Transfer each surface rotation to the smooth portrait normal, preserving
+// the painted bevel at the mouth and the continuous neck seam. Three SNORM8
+// vectors per moving vertex drive both WebGL and the exported morphs.
+function lipNormals(mesh,first){
+  const v=mesh.vertices,row=columns+1;
+  const data=new Int8Array(9*(mesh.count-first));
+  function point(i,mouth,smile,round){
+    const a=i*stride;
+    if(v[a+15]!==8)return [v[a],v[a+1],v[a+2]];
+    const dy=smile*v[a+18];
+    const [dx,dz]=round?lipForm(v[a],v[a+1]):[0,0];
+    return [v[a]+dx,v[a+1]+mouth*v[a+17]+dy,v[a+2]+mouth*v[a+19]+.15*dy+dz];
+  }
+  function surface(i,mouth,smile,round=false){
+    const tangent=d=>sub(point(i+d,mouth,smile,round),point(i-d,mouth,smile,round));
+    return norm(cross(tangent(1),tangent(row)));
+  }
+  for(let i=first+row;i<mesh.count-row;i++){
+    const a=i*stride;
+    if(v[a+15]!==8)continue;
+    const rest=surface(i,0,0),soft=[v[a+3],v[a+4],v[a+5]];
+    for(let k=0;k<3;k++){
+      const moved=surface(i,Number(k===0),Number(k===1),k===2),axis=cross(rest,moved);
+      const turn=cross(axis,soft),bend=cross(axis,turn);
+      const divide=1/(1+dot(rest,moved));
+      for(let c=0;c<3;c++){
+        const delta=turn[c]+bend[c]*divide;
+        data[(i-first)*9+3*k+c]=Math.round(127*clamp(delta,-1,1));
+      }
+    }
+  }
+  mesh.facialNormals={first,data};
+}
 export function sculpt(mesh,duke){
   const start=mesh.count;
   neck(mesh,duke);
+  const first=mesh.count;
   skull(mesh,duke);
   blendJaw(mesh,start);
+  lipNormals(mesh,first);
   ears(mesh,duke);
 }

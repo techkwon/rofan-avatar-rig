@@ -1,4 +1,4 @@
-import {stride} from '../../public/royal/atelier.js';
+import {fabrics,stride} from '../../public/royal/atelier.js';
 import {jawHeight,ramusDepth} from '../../public/royal/cranium.js';
 import {lidContour} from '../../public/royal/expression.js';
 import {bell,clamp,mix,smooth} from '../../public/royal/math.js';
@@ -37,7 +37,9 @@ function grid(model,part,map,width,height,shade,finish=null){
   if(rows<1)throw Error('얼굴 격자 확인 필요');
   // In the face shader the three side-projection channels of lip vertices
   // are cleared before interpolation, leaving the frontal mask intact.
-  const read=(i,a)=>a>=17&&v[i+15]===8?0:v[i+a];
+  // The separate mouth grid needs those channels for its opening displacement.
+  const face=fabrics[kind]==='face';
+  const read=(i,a)=>face&&a>=17&&v[i+15]===8?0:v[i+a];
   const texture=paint(width,height,(u,t,rgb)=>{
     const fx=(u*width-.5)*cols/(width-1),fy=((1-t)*height-.5)*rows/(height-1);
     const ix=clamp(Math.floor(fx),0,cols-1),iy=clamp(Math.floor(fy),0,rows-1);
@@ -99,10 +101,10 @@ function skin(model){
       const gleam=broken*blob(dx+.062,above-.221-.049*t,1.19,.064),lift=blob(dx+.107,above-.398,1.231,.173);
       const fade=front*(1-smooth(2.36,3.2,Math.abs(dy)));
       const wash=fade*(.301*bag+.229*socket+.232*arch+.261*outer);
-      const shade=fade*(.287*outer+.392*fold+.294*bag);
+      const shade=fade*(.256*outer+.36*fold+.255*bag);
       for(let k=0;k<3;k++){
         const c=mix(mix(rgb[k],warm[k],wash),lid[k],shade);
-        rgb[k]=c+fade*([.063,.043,.039][k]*rim+[.282,.243,.207][k]*gleam+[.117,.095,.088][k]*lift);
+        rgb[k]=c+fade*([.075,.052,.048][k]*rim+[.244,.208,.185][k]*gleam+[.117,.095,.088][k]*lift);
       }
     }
     if(front>0&&y>169&&y<182){
@@ -158,6 +160,7 @@ function iris(model,part){
   const rim=duke?[.176,.028,.076]:[.048,.098,.207];
   const flare=duke?[.157,.087,.144]:[.183,.247,.204];
   const gleam=duke?[.307,.064,.08]:[.117,.151,.235];
+  const collarette=duke?[.163,.052,.024]:[.052,.116,.189];
   const glow=duke?[.248,.071,.015]:[.21,.19,.097];
   const tint=duke?[.893,.924,.947]:[.982,.987,.966];
   const duct=duke?[.612,.325,.352]:[.835,.568,.506];
@@ -174,9 +177,14 @@ function iris(model,part){
     const rays=1+.052*fibers+.025*Math.sin(77*angle+2*r);
     const crescent=bell((r-.797)*18)*smooth(-.14,.45,-b);
     const caustic=bell((r-.624-.035*Math.sin(angle*9))/.116)*smooth(-.12,.51,-b)*(.31+.211*fibers);
+    const scallop=.402+.038*Math.sin(11*angle+r*4)+.016*Math.sin(27*angle);
+    const petal=bell((r-scallop)/.068)*(1-smooth(-.24,.48,b))*(.658+.208*fibers);
+    const shade=1-.216*bell((r-.834)/.058)*smooth(.38,.969,Math.abs(a));
     const bounce=blob(a-.06,b+.453,.497,.321),amber=blob(a+.224,b+.558,.13,.081);
     const flecks=blob(a-.52,b+.305,.186,.087)+.79*blob(a+.577,b+.268,.137,.096);
     const window=blob(a+.21,b-.035,.232,.139),spark=blob(a+.202,b-.062,.081,.087);
+    const streak=blob(a+.31,b-.042,.113,.038);
+    const film=bell((v-.078)/.038)*bell((u-.443)/.257)*(.51+.49*Math.sin(53*u+1.73*side));
     const point=blob(a+.054,b-.13,.042,.038),lower=blob(a-.638,b+.268,.137,.061);
     const inner=blob(a+.651,b+.173,.086,.065);
     const shadow=1-.41*smooth(.491,1,v),waterline=(.17+.218*corner)*(1-smooth(0,.208,v));
@@ -189,11 +197,13 @@ function iris(model,part){
       crystal=mix(crystal,rim[k],smooth(.72,.997,r));
       crystal=mix(rim[k]*.27,crystal,smooth(.228,.334,r));
       crystal+=[.163,.113,.151][k]*crescent+gleam[k]*caustic;
+      crystal=(crystal+collarette[k]*petal)*shade;
       crystal+=glow[k]*bounce+[.173,.182,.294][k]*flecks+[.207,.143,.146][k]*amber;
       const color=mix(crystal*tint[k],white,smooth(.882,1.048,r))*shadow;
       // Only the painted reflections stay fixed. The lamp moves with the scene.
-      rgb[k]=mix(color,margin[k],waterline)+[.166,.153,.18][k]*window+[1.13,1.051,.989][k]*spark+
-        [.601,.711,.871][k]*point+[.471,.485,.563][k]*lower+[.476,.427,.534][k]*inner;
+      rgb[k]=mix(color,margin[k],waterline)+[.137,.146,.175][k]*window+[.242,.237,.283][k]*streak+
+        [.224,.213,.193][k]*film+[1.13,1.051,.989][k]*spark+[.601,.711,.871][k]*point+
+        [.471,.485,.563][k]*lower+[.476,.427,.534][k]*inner;
     }
   });
 }
@@ -206,10 +216,12 @@ function mouth(model){
     const t=attr(6),v=attr(7),depth=1-smooth(.29,.89,Math.abs(t));
     const arch=.13+.213*depth-.157*t*t+.022*Math.sin(t*8.3);
     const tongue=depth*(1-smooth(arch-.046,arch+.066,v));
-    const cupid=(model.duke?.063:.049)*bell((Math.abs(t)-.296)/.18)-.026*bell(t/.149);
-    const gum=.613+t*t*.329+.017*Math.cos(t*8.4)**2-.73*cupid/(.117+.706*.68);
-    const teeth=smooth(gum,gum+.065,v)*(1-smooth(.867,1,v));
-    const enamel=.944-.477*t*t-.091*Math.abs(Math.cos(t*8.4))**16-.184*smooth(.658,.896,v);
+    // Sample the maxillary edge at 68% opening using the actual morph delta.
+    const x=Math.abs(attr(0)),y=attr(1)+.68*attr(17);
+    const seam=bell(x/.046)+bell((x-.812)/.057)+bell((x-1.438)/.049);
+    const edge=170.958+.059*x*x+.02*seam+.033*smooth(.741,.925,x);
+    const teeth=smooth(-.014,.024,y-edge)*(1-smooth(.91,1,v))*(1-smooth(1.144,1.774,x));
+    const enamel=.984-.147*x*x-.081*seam-.265*smooth(.734,.984,v);
     // The GLB has a single static texture for both resting and open lips.
     // Keep the neutral ink at the rim and soften the enamel so that closing
     // the mouth does not leave a bright stripe across the portrait.
@@ -217,7 +229,7 @@ function mouth(model){
     for(let k=0;k<3;k++){
       let inside=mix([.222,.041,.07][k],[.093,.019,.041][k],smooth(.08,.71,v));
       inside=mix(inside,[.508,.154,.183][k]+.063*bell((v-arch+.048)*10),.78*tongue);
-      inside=mix(inside,[.997,.928,.895][k]*enamel,.36*teeth);
+      inside=mix(inside,[.989,.906,.865][k]*enamel,.36*teeth);
       rgb[k]=mix(ink(t,v,k),inside,strength);
     }
   },(data,w,h)=>{

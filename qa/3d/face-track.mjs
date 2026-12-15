@@ -50,7 +50,7 @@ function steady(input){
 const expression=face({yaw:-26.4,roll:8,pitch:18,scores:{
   eyeBlinkLeft:.92,eyeBlinkRight:.035,eyeWideRight:.75,eyeLookOutLeft:.39,eyeLookInRight:.38,
   eyeLookDownLeft:.29,eyeLookDownRight:.29,browOuterUpLeft:.64,browDownRight:.62,
-  jawOpen:.4,mouthSmileLeft:.67,mouthSmileRight:.55
+  jawOpen:.4,mouthSmileLeft:.67,mouthSmileRight:.55,mouthFunnel:.43
 }});
 for(const mirror of [true,false]){
   const sign=mirror?-1:1,left=mirror?'L':'R',right=mirror?'R':'L';
@@ -61,7 +61,7 @@ for(const mirror of [true,false]){
   check(o['eye'+left],-1);assert(o['eye'+right]>.24);
   assert(o['brow'+left]<-.41&&o['brow'+right]>.5);
   assert(sign*o.lookX>.58&&o.lookY>.43);
-  assert(o.mouth>.61&&o.smile>.66);
+  assert(o.mouth>.61&&o.smile>.66&&o.round>.49);
   for(const aspect of [4/3,16/9,9/16]){
     const raw=geometry({aspect,tilt:8,blink:true,look:.011,smile:true,nose:.026});
     const f=steady({face:raw,mirror,aspect});
@@ -88,11 +88,18 @@ for(const mirror of [false,true]){
     assert.deepEqual(result.arms,full.arms);
     for(const [key,value] of Object.entries(full.offset)){
       const eye=key==='eyeL'||key==='eyeR';
-      const changes=eye||['mouth','smile','browL','browR','browAngle'].includes(key);
+      const changes=eye||['mouth','round','smile','browL','browR','browAngle'].includes(key);
       const expected=changes?Math.max(-1,Math.min(eye?.35:1,value*gain)):value;
       check(result.offset[key],expected,.018);
     }
   }
+}
+for(const mirror of [true,false]){
+  const lips=scores=>steady({face:face({scores}),mirror}).offset;
+  const wide=lips({mouthStretchLeft:.62,mouthStretchRight:.7});
+  const rounded=lips({mouthPucker:.93,mouthFunnel:.3});
+  assert(wide.round<-.92&&rounded.round>.91);
+  assert.equal(wide.mouth,0);assert.equal(rounded.mouth,0);
 }
 const frown=steady({face:face({scores:{mouthFrownLeft:.8,mouthFrownRight:.6,browInnerUp:.8}})});
 assert(frown.offset.smile<-.9&&frown.offset.browAngle<-.8&&frown.offset.browR<-.5);
