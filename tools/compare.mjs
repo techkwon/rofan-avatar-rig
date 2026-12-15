@@ -1,7 +1,7 @@
 // node tools/compare.mjs --web
 // node tools/compare.mjs --revision study-d --out qa/3d/compare-study-d.html
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
-import {execFile} from 'node:child_process';
+import {execFile,execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {dirname,resolve} from 'node:path';
 import {parseArgs,promisify} from 'node:util';
@@ -38,24 +38,22 @@ async function embed(path,render){
   }
   return 'data:image/png;base64,'+raw.toString('base64');
 }
-const portraits={};
-for(const key of ['prince','duke']){
-  const plate='qa/3d/mandible/'+key+'-';
-  const [art,reverse,before,after]=await Promise.all([
-    embed('art/'+key+'-turnaround.png',false),embed('art/'+key+'-reverse.png',false),
-    embed(plate+'before.png',true),embed(plate+revision+'.png',true)
-  ]);
-  portraits[key]={art,reverse,before,after};
-  // Historical study plates contain full portraits only. Never compare
-  // one of those studies with detail images from the final edition.
+function sources(key){
+  const plate='qa/3d/mandible/'+key+'-',detail='qa/3d/features/'+key+'-';
+  const parts={art:'art/'+key+'-turnaround.png',reverse:'art/'+key+'-reverse.png',
+    before:plate+'before.png',after:plate+revision+'.png'};
+  // Historical studies contain full portraits only.
   if(revision==='after'){
-    const detail='qa/3d/features/'+key+'-';
-    const [detailBefore,detailAfter]=await Promise.all([
-      embed(detail+'before.png',true),embed(detail+'after.png',true)
-    ]);
-    Object.assign(portraits[key],{detailBefore,detailAfter});
-    if(key==='prince')portraits[key].chin=await embed('deliverables/Kael-Chin.png',false);
+    Object.assign(parts,{detailBefore:detail+'before.png',detailAfter:detail+'after.png'});
+    if(key==='prince')parts.chin='deliverables/Kael-Chin.png';
   }
+  return parts;
+}
+const portraits={};
+for(const actor of ['prince','duke']){
+  const entries=Object.entries(sources(actor));
+  portraits[actor]=Object.fromEntries(await Promise.all(entries.map(async([key,path])=>
+    [key,await embed(path,/before|after/i.test(key))])));
 }
 const template=await readFile(new URL('compare.html',import.meta.url),'utf8');
 const crest=await readFile(resolve(root,'public/assets/crest.svg'),'base64');
@@ -68,17 +66,58 @@ await mkdir(dirname(target),{recursive:true});
 await writeFile(target,html);
 console.log({target,revision,bytes:Buffer.byteLength(html)});
 if(values.web){
-  // Same pixels as the standalone page. Only load sheets for the selected
-  // actor over HTTP and leave the main stage bundle unchanged.
+  // A web visit needs one painting and two renders. Keep the offline
+  // sheets intact, splitting the web version only when cwebp is installed.
   const web=resolve(root,'release/compare'),images={};
   await mkdir(web,{recursive:true});
+  async function tile(file,name,box,thumbnail=false){
+    const args=['-quiet','-lossless','-exact','-crop',...box.map(String)];
+    if(thumbnail)args.push('-resize','80','80');
+    await run('cwebp',[...args,resolve(root,file),'-o',resolve(web,name)]);
+    return name;
+  }
+  // Keeping the original x coordinate preserves fractional canvas sampling
+  // at every zoom. The unused area compresses to a transparent margin.
+  async function painting(file,stem){
+    const png=await readFile(resolve(root,file));
+    const w=png.readUInt32BE(16),h=png.readUInt32BE(20);
+    return [0,540,1070].map((x,i)=>{
+      const width=i===2?w-x:780,name=stem+'-'+i+'.webp';
+      const filter='format=rgba,crop='+width+':'+h+':'+x+':0:exact=1,pad='+w+':'+h+':'+x+':0:color=black@0';
+      const input=execFileSync('ffmpeg',['-v','error','-i',resolve(root,file),'-vf',filter,
+        '-frames:v','1','-c:v','png','-f','image2pipe','-'],{maxBuffer:12*1024*1024});
+      execFileSync('cwebp',['-quiet','-lossless','-exact','-o',resolve(web,name),'--','-'],{input});
+      return name;
+    });
+  }
+  const canSplit=await run('ffmpeg',['-version']).then(()=>true,()=>false);
   for(const [actor,parts] of Object.entries(portraits)){
-    images[actor]={};
+    const files=sources(actor),set=images[actor]={};
     for(const [key,data] of Object.entries(parts)){
-      const [mime,raw]=data.split(',');
-      const path=actor+'-'+key+(mime.includes('webp')?'.webp':'.png');
-      await writeFile(resolve(web,path),Buffer.from(raw,'base64'));
-      images[actor][key]=path;
+      const [mime,raw]=data.split(','),stem=actor+'-'+key;
+      const isArt=key==='art'||key==='reverse';
+      if(key==='chin'||!mime.includes('webp')||(isArt&&!canSplit)){
+        const name=stem+(mime.includes('webp')?'.webp':'.png');
+        await writeFile(resolve(web,name),Buffer.from(raw,'base64'));
+        set[key]=name;
+        continue;
+      }
+      const file=files[key];
+      if(isArt){
+        set[key]=await painting(file,stem);
+        if(key==='art')set.avatar=await tile(file,actor+'-avatar.webp',
+          actor==='prince'?[96,132,450,450]:[94,156,434,434],true);
+      }else{
+        // Compress at most one row at a time.
+        set[key]=[];
+        for(let first=0;first<14;first+=4){
+          const row=Array.from({length:Math.min(4,14-first)},(_,j)=>{
+            const box=[j*540,Math.floor(first/4)*510,540,510];
+            return tile(file,stem+'-'+(first+j)+'.webp',box);
+          });
+          set[key].push(...await Promise.all(row));
+        }
+      }
     }
   }
   await writeFile(resolve(web,'index.html'),build(images).replace('img-src data:',"img-src 'self' data:")

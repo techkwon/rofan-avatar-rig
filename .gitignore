@@ -59,6 +59,7 @@
 !/qa/3d/features/README.md
 !/qa/3d/features/study.html
 !/qa/3d/features/verify.mjs
+!/qa/3d/features/tiles.mjs
 !/qa/3d/features/base/
 /qa/3d/features/base/*
 !/qa/3d/features/base/royal/

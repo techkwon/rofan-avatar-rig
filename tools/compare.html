@@ -117,7 +117,12 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
 #chinScale:focus-visible{outline-offset:-3px}
 #chinScale[aria-pressed=true]{cursor:zoom-out;width:clamp(1020px,200%,1540px)}
 #chinScale img{display:block;width:100%;height:auto}
-#status{color:var(--gold);text-align:center;padding:12px 0}
+.study{position:relative}
+#status{position:absolute;z-index:2;top:40%;left:50%;transform:translate(-50%,-50%);
+  width:max-content;max-width:92%;color:var(--gold);text-align:center;padding:10px 15px;
+  background:#141520f2;border-radius:10px;font-size:14px;pointer-events:none}
+#status:not([hidden])+.gallery canvas{visibility:hidden}
+#status:not([hidden])+.gallery .divider,#status:not([hidden])+.gallery .handle{visibility:hidden}
 @media(pointer:coarse){#keys{display:none}}
 @media(max-width:880px){
   nav small{display:none}.presets button,.modes button{padding:0 10px}
@@ -195,6 +200,7 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
       </button>
     </div>
   </div>
+  <div class="study">
   <p id="status" role="status">비교 이미지를 불러오는 중입니다.</p>
   <section class="gallery" data-mode="rows" aria-label="원화와 3D 얼굴" aria-busy="true">
     <figure class="original">
@@ -220,6 +226,7 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
       </div>
     </figure>
   </section>
+  </div>
   <section class="dock" aria-label="얼굴 각도 조절">
     <div class="rail">
       <button id="leftStep" aria-label="왼쪽으로 15도"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -300,13 +307,12 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
   let pictures=null;
   const w=540,h=510;
   const images=new Map();
-  function image(key,part){
-    const id=key+'/'+part;
+  function image(id){
     if(!images.has(id))images.set(id,new Promise((resolve,reject)=>{
       const img=new Image();
       img.onload=()=>resolve(img);
       img.onerror=()=>{images.delete(id);reject(Error('비교 이미지 읽기 실패'))};
-      img.src=source[key][part];
+      img.src=id;
     }));
     return images.get(id);
   }
@@ -318,11 +324,13 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
   }
   const label=n=>n===0?'정면 0°':(n>0?'왼쪽 ':'오른쪽 ')+Math.abs(n)+'°';
   const setPressed=(button,state)=>button.setAttribute('aria-pressed',String(state));
+  const artIndex=()=>angle<0?Math.floor((-angle-15)/30):Math.round(angle/45);
+  const tileIndex=()=>angle===32?13:(angle+90)/15;
   function render(){
     const right=angle<0;
     const matched=angle===32;
     $('#anatomy').search='angle='+(matched?'art':angle);
-    const index=right?Math.floor((-angle-15)/30):Math.round(angle/45);
+    const index=artIndex();
     const artText=right?'오른쪽 약 '+reverseAngles[index]+'°':index===1?'왼쪽 사선':label(index*45);
     const text=matched?'32° · −7°':label(angle);
     $('#name').textContent=names[actor];$('#direction').textContent=text;
@@ -372,13 +380,14 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
     if(!pictures)return;
     const [cx,eyes,zoom]=(right?reverse:original)[actor][index];
     const guide=matched?188:203;
-    const art=right?pictures.reverse:pictures.art;
+    const {art}=pictures;
     if(detail)featureArt($('#art').getContext('2d'),art,actor,index,right);
     else draw($('#art'),art,cx-w/(2*zoom),eyes-guide/zoom,w/zoom,h/zoom);
-    const frame=matched?13:(angle+90)/15,x=(frame%4)*w,y=Math.floor(frame/4)*h;
+    const frame=tileIndex();
     for(const key of ['before','after']){
       const canvas=$('#'+key);
-      draw(canvas,pictures[key],x,y,w,h);
+      const img=pictures[key],sheet=img.naturalWidth!==w;
+      draw(canvas,img,sheet?(frame%4)*w:0,sheet?Math.floor(frame/4)*h:0,w,h);
       canvas.setAttribute('aria-label',names[actor]+' '+text+(key==='before'?' 수정 전':' 수정 후'));
     }
     $('#art').setAttribute('aria-label',names[actor]+' '+artText+' 원화');
@@ -386,9 +395,11 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
       draw($('#left'),$(mode==='art'?'#art':'#before'),0,0,w,h);draw($('#right'),$('#after'),0,0,w,h);
     }
   }
-  function turn(n){
-    angle=n===32?32:Number.isFinite(n)?Math.max(-90,Math.min(90,Math.round(n/15)*15)):0;
-    render();
+  function turn(n,scrubbing=false){
+    const next=n===32?32:Number.isFinite(n)?Math.max(-90,Math.min(90,Math.round(n/15)*15)):0;
+    if(next===angle&&pictures)return;
+    angle=next;
+    select(actor,scrubbing);
   }
   function step(dir){turn(angle===32?(dir<0?30:45):angle+dir*15)}
   function reveal(){
@@ -397,25 +408,32 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
     wipe.setAttribute('aria-label',mode==='art'?'원화와 수정 후 경계선':'수정 전과 수정 후 경계선');
     wipe.setAttribute('aria-valuetext',from+' '+wipe.value+'%, 수정 후 '+(100-wipe.value)+'%');
   }
-  let request=0;
-  async function select(key){
+  let request=0,pending;
+  function select(key,scrubbing=false){
     const current=++request;
+    clearTimeout(pending);
     $('#anatomy').hash=key;
     chin.hidden=key!=='prince'||!source.prince.chin;
     if(chin.hidden)chin.open=false;
     actor=key;pictures=null;window.ready=false;window.failure=null;
     render();
-    gallery.setAttribute('aria-busy','true');gallery.style.visibility='hidden';
+    gallery.setAttribute('aria-busy','true');
     for(const btn of $$('[data-actor]'))setPressed(btn,btn.dataset.actor===key);
     $('#status').hidden=false;$('#status').textContent='비교 이미지를 불러오는 중입니다.';
+    const set=source[key];
+    const view=(parts,index=tileIndex())=>Array.isArray(parts)?parts[index]:parts;
+    const paths=[view(angle<0?set.reverse:set.art,artIndex()),
+      view(detail?set.detailBefore:set.before),view(detail?set.detailAfter:set.after)];
+    // A drag may cross a dozen different views. Only fetch its resting view.
+    if(scrubbing&&paths.some(path=>!images.has(path)))pending=setTimeout(()=>load(current,paths),75);
+    else load(current,paths);
+  }
+  async function load(current,paths){
     try{
-      const [art,reverse,before,after]=await Promise.all([
-        image(key,'art'),image(key,'reverse'),
-        image(key,detail?'detailBefore':'before'),image(key,detail?'detailAfter':'after')
-      ]);
+      const [art,before,after]=await Promise.all(paths.map(image));
       if(current!==request)return;
-      pictures={art,reverse,before,after};render();
-      gallery.setAttribute('aria-busy','false');gallery.style.visibility='visible';
+      pictures={art,before,after};render();
+      gallery.setAttribute('aria-busy','false');
       $('#status').hidden=true;window.ready=true;
     }catch(error){
       if(current!==request)return;
@@ -426,7 +444,9 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
   }
   for(const btn of $$('[data-actor]')){
     const key=btn.dataset.actor;
-    image(key,'art').then(img=>{
+    const set=source[key];
+    image(set.avatar||set.art).then(img=>{
+      if(set.avatar){draw(btn.querySelector('canvas'),img,0,0,80,80);return}
       const [cx,eyes,zoom]=original[key][0],side=400/zoom;
       draw(btn.querySelector('canvas'),img,cx-side/2,eyes-.43*side,side,side);
     }).catch(()=>{});
@@ -441,7 +461,7 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
   for(const btn of $$('[data-angle]'))btn.onclick=()=>turn((angle<0?-1:1)*Number(btn.dataset.angle));
   $('#artPose').onclick=()=>turn(32);
   $('#leftStep').onclick=()=>step(1);$('#rightStep').onclick=()=>step(-1);
-  slider.oninput=()=>turn(slider.valueAsNumber);wipe.oninput=reveal;
+  slider.oninput=()=>turn(slider.valueAsNumber,true);wipe.oninput=reveal;
   document.addEventListener('keydown',event=>{
     if(event.target===wipe||chin.contains(event.target)||event.altKey||event.metaKey||event.ctrlKey)return;
     const vertical=event.target===slider&&(event.key==='ArrowUp'||event.key==='ArrowDown');
@@ -449,7 +469,7 @@ figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
       event.preventDefault();step(event.key==='ArrowLeft'||event.key==='ArrowUp'?1:-1);
     }
   });
-  turn(params.get('angle')==='art'?32:Number(params.get('angle')??45));select(actor);
+  turn(params.get('angle')==='art'?32:Number(params.get('angle')??45));
 })();
 </script>
 </body>
