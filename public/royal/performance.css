@@ -1,0 +1,76 @@
+/* Controls here are siblings of the stage canvas. They never reach the recorder. */
+#spoken{height:26px;font-size:12px;gap:4px;padding:0 6px;border:1px solid #ffffff25;border-radius:6px}
+#spoken svg{width:15px}
+#spoken[aria-pressed=true]{background:#dec38512;border-color:#ddbb8040}
+html[data-render=royal] .roleTitle{gap:5px}
+html[data-render=royal] .roleTitle h2{margin-right:auto;white-space:nowrap}
+#listen,#micState{color:var(--glow);background:#121527ef;border:1px solid #e3c08291;gap:6px;font-size:12px;font-weight:600;padding:7px 10px;border-radius:8px}
+#listen{pointer-events:auto}
+.stageTop:has(#listen:not([hidden])) .live{display:none}
+#micState{position:absolute;top:60px;left:19px;pointer-events:none;background:#241624ec;color:#ffdbd4;border-color:#ff877e66}
+#stage:has(#micState:not([hidden])) #notice{top:98px}
+#mirrorLevel{padding:6px 6px 0;margin-top:4px;display:grid;grid-template-columns:1fr auto;gap:1px;align-items:center;font-size:12px;border-top:1px solid #ffffff20;cursor:pointer}
+#mirrorLevel output{grid-column:2;grid-row:1;text-align:right;color:var(--glow);font-variant-numeric:tabular-nums}
+#mirrorLevel input{grid-column:1/-1;height:23px}
+#countIn{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:radial-gradient(ellipse at center,#0b0b1d14,#090b1b69)}
+.countCard{display:grid;justify-items:center;gap:10px;padding:15px 23px;color:#ffdfa5;border:1px solid #e9ca8f69;box-shadow:0 12px 34px #03051c47,inset 0 0 20px #ccba9413;border-radius:19px;background:linear-gradient(145deg,#1a2033ed,#111321db);backdrop-filter:blur(12px)}
+#countTitle{font:600 16px var(--serif);letter-spacing:.06em}
+.countDial{display:grid;place-items:center;width:clamp(68px,13vh,116px);aspect-ratio:1}
+.countDial>*{grid-area:1/1}
+.countDial svg{width:100%;height:100%;transform:rotate(-90deg);stroke:#fff2;stroke-width:1.6}
+.countDial circle+circle{stroke:#edc47b;stroke-width:2.8;stroke-dasharray:100;stroke-dashoffset:100}
+#countNumber{font:500 clamp(44px,9vh,76px)/1 Georgia,serif;color:#fff1d7;font-variant-numeric:tabular-nums}
+#cancelCount{height:28px;padding:0 16px;font-size:13px}
+#take:not([open]){display:none}
+#take{position:fixed;inset:0;margin:auto;width:min(438px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px 22px;border-radius:17px;border:1px solid #d1b38259;background:linear-gradient(140deg,#212335,#12141f 78%);color:#eceaf1;box-shadow:0 20px 60px #030411ad;z-index:10;overscroll-behavior:contain}
+#take::backdrop{background:#070918ad;backdrop-filter:blur(5px)}
+.takeHead{display:flex;align-items:center;justify-content:space-between}
+.takeHead h2{font:600 21px var(--serif);color:#ffedcd}
+#takeClose{width:31px;height:31px;padding:0}
+#takeInputs{padding:0;margin:16px 0 10px;min-width:0;border:none}
+#takeInputs legend{font-size:13px;color:#c5c7d8;padding:0;margin-bottom:9px}
+.takeModes,#characters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#characters{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:7px}
+#takeInputs label{cursor:pointer}
+.takeModes label,#characters label{position:relative}
+.takeModes input,#characters input{position:absolute;opacity:0;inset:0;z-index:1;width:100%;height:100%}
+.takeModes span,#characters span{display:flex;align-items:center;justify-content:center;min-height:42px;background:#292d3e;border:1px solid #ffffff12;border-radius:9px;font-size:14px;color:#d7d9e6}
+#characters span{display:grid;grid-template-columns:35px auto;gap:0 9px;min-height:65px;padding:10px}
+#characters b{grid-row:span 2}
+#take small{font-size:12px;font-weight:400;opacity:.82}
+#characters input:checked+span,.takeModes input:checked+span{color:#ffe3ab;background:#d2a35728;border-color:#e5c08bc2}
+#take input:focus-visible+span{outline:2px solid var(--glow);outline-offset:2px}
+.takeOption{display:flex;gap:8px;align-items:center;margin-top:16px;color:#e2e4ec;font-size:14px}
+.takeOption+.takeOption{margin-top:12px}
+#take input[type=checkbox]{width:29px;height:16px}
+#takePrivacy,#takeMessage{font-size:13px;line-height:1.6;color:#b5bbcf;word-break:keep-all;padding-top:11px}
+#takeMessage{color:#ffc0ac}
+#takeStart{background:linear-gradient(112deg,#f2d9a2,#deb678);color:#2c2318;font-weight:700;min-height:45px;width:100%;margin-top:16px}
+#takeStart b{height:10px;width:10px;border-radius:50%;background:#ad3443}
+#takeStart:disabled{opacity:.7;cursor:wait}
+@media(min-width:951px) and (max-width:1300px){#spoken span{display:none}}
+@media(max-width:950px){
+ #listen{position:absolute;top:39px;left:0;font-size:11px;padding:5px 7px}
+ #micState{left:12px;top:53px;font-size:11px;padding:5px 7px}
+}
+@container (width < 510px){
+ #mirrorLevel{font-size:11px}
+ #stage:has(#micState:not([hidden])) #notice{top:auto}
+}
+@media(min-height:640px){
+ @container (width < 510px){
+  #mirrorPanel[data-preview=false] #mirrorLevel{display:flex;flex-direction:column;gap:2px;padding-inline:0}
+  #mirrorPanel[data-preview=false] #mirrorLevel input{height:31px}
+ }
+}
+@media(max-width:410px){#take{padding:14px}.takeModes span{font-size:12px}#characters span{font-size:13px;gap:0 4px;padding:8px 4px}.takeOption{font-size:13px}}
+@media(max-height:420px){.countCard{grid-template-columns:auto auto auto;align-items:center;padding:9px 12px}#countTitle{font-size:13px}#cancelCount{padding:0 7px}}
+#lamps{display:grid;grid-template-columns:repeat(3,1fr) 1.18fr;gap:4px;margin:8px 0 4px}
+#lamps button{--lamp:linear-gradient(135deg,#ffdc97 42%,#78bdfe 60%);gap:5px;justify-content:center;display:flex;align-items:center;padding:0 2px;min-height:32px;color:#d8d6e2;border:1px solid #353647;border-radius:7px;font-size:12px;white-space:nowrap;background:#202131}
+#lamps [data-lamp=gold]{--lamp:#ffbd56}
+#lamps [data-lamp=moon]{--lamp:#78c8ff}
+#lamps [data-lamp=rose]{--lamp:#ff879d}
+#lamps button:before{content:"";width:8px;height:8px;background:var(--lamp);border-radius:50%;box-shadow:0 0 5px #ffffff3b;flex-shrink:0}
+#lamps button[aria-pressed=true]{color:#ffe5b7;background:#39312d;border-color:#a8895b}
+#lamps button:hover{border-color:#b6976b}
+@media(pointer:coarse){#lamps button{min-height:38px}}

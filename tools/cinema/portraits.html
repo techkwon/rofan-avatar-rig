@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>Rêverie · 배역 사진</title>
+<style>
+body{margin:0;background:#161823;color:#e7ceb1}
+main{max-width:1200px;margin:5vh auto;text-align:center}
+canvas{width:100%;display:block;margin-bottom:1rem}
+button{font:500 14px system-ui;border:0;background:#f6daa4;color:#171622;border-radius:8px;padding:10px 20px;cursor:pointer}
+</style>
+<main><canvas width="1920" height="932"></canvas><button disabled>준비 중</button></main>
+<script type="module">
+import {theatre} from '../../public/royal/engine.js';
+import {loadModel} from '../../public/royal/model.js';
+import {groups} from '../../public/controls.js';
+import {scenery} from '../../public/scenery.js';
+import {download} from '../../public/capture.js';
+const canvas=document.querySelector('canvas'),save=document.querySelector('button');
+function plane(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+const w=canvas.width/2,h=canvas.height;
+const output=canvas.getContext('2d');
+const modelCanvas=plane(w*2,h*2),paint=theatre(modelCanvas);
+const still=Object.fromEntries(groups.flatMap(g=>g[2].map(([k,,,,rest=0])=>[k,rest])));
+async function background(name){
+  const img=new Image();img.src='../../public/assets/'+name+'.webp';await img.decode();return img;
+}
+const back=scenery(plane(w,h),{palace:await background('palace'),north:await background('north')});
+back.prime();back.resize(w,h,1.35);
+for(const key of ['prince','duke']){
+  const model=await loadModel(key),duke=model.duke;
+  const pose={...still,motion:-1,time:1.32,turn:0,motionTime:0,lookX:duke?.21:-.21,lookY:.03,
+    pitch:duke?.1:-.04,roll:duke?-.063:.14,wind:.21,fringe:.18,earring:duke?.15:-.14,
+    browAngle:duke?.23:-.16,smile:duke?.075:.63,blush:duke?.018:.154};
+  const zoom=1.81,angle=(duke?1:-1)*Math.PI/4,shift={x:(duke?1:-1)*62,y:0};
+  const portrait=paint(model,pose,{w,h,zoom,angle,shift,lighting:1.017,environment:back.lights[duke?'north':'palace']});
+  back.draw(duke?'north':'palace',w,h,portrait,zoom,duke?12:-12,0);
+  const c=output;c.save();if(duke)c.translate(w,0);
+  c.drawImage(back.canvas,0,0,w,h);c.drawImage(modelCanvas,0,0,w,h);
+  const shadow=c.createLinearGradient(0,h*.60,0,h);
+  shadow.addColorStop(0,'#0c0e1c00');shadow.addColorStop(1,'#05081ae0');
+  c.fillStyle=shadow;c.fillRect(0,0,w,h);
+  const x=duke?w-67:67;
+  c.textAlign=duke?'right':'left';
+  c.shadowColor='#070817';c.shadowBlur=16;
+  c.fillStyle=duke?'#d7e7ff':'#f6d799';c.font='500 26px "AppleMyungjo",serif';c.letterSpacing='4px';
+  c.fillText(duke?'북부대공':'황태자',x,h-147);
+  c.fillStyle='#fff4dc';c.font='500 72px "AppleMyungjo","Batang",serif';c.letterSpacing='2px';
+  c.fillText(duke?'카시안':'카이엘',x,h-62);
+  c.restore();
+}
+output.fillStyle='#f7db9dc7';output.fillRect(w-1,0,2,h);
+save.disabled=false;save.textContent='배역 사진 저장';
+save.onclick=()=>canvas.toBlob(blob=>download(blob,'Reverie-Cast.png'));
+</script>
+</html>

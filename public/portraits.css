@@ -1,0 +1,39 @@
+html[data-render=royal] .portrait{background-size:327% auto;background-position:2.2% 13%}
+html[data-render=royal] .prince{background-image:url(assets/prince-turnaround.webp)}
+html[data-render=royal] .duke{background-image:url(assets/duke-turnaround.webp)}
+html[data-render=royal] .emote{background-size:300% 300%;border-radius:50%;box-shadow:0 0 0 1px #efd4b22e}
+#mirror{border-color:#e0bd834d;color:#f2dcba}
+#mirror[aria-expanded=true]{background:#574230;border-color:#e0bd83bd;color:#ffebc0}
+#mirror[aria-pressed=true]{background:#18332f;border-color:#8dd7bc7d;color:#94e1c6}
+#study:not([open]),body.clean #portraits{display:none}
+#study{position:fixed;inset:0;z-index:10;margin:auto;color:#fff2da;background:#181a28;border:1px solid #dcc28d55;box-shadow:0 15px 90px #02030aab;border-radius:18px;width:min(calc(100vw - 32px),970px);padding:20px 24px 24px;max-height:90dvh;overflow:auto}
+#study::backdrop{background:#070815bf;backdrop-filter:blur(6px)}
+.studyHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.studyHead h2{font:600 20px var(--serif)}
+#studyClose{width:36px;height:36px;padding:0}
+.portraits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.portraits button{align-items:stretch;flex-direction:column;gap:0;background:#242638;color:#fce4bc;padding:0;border-color:#dbc29031;overflow:hidden;border-radius:11px}
+.portraits button:hover{border-color:var(--gold);background:#443a36}
+.portraits b{display:block;width:100%;aspect-ratio:.76;background:var(--drawing) left top / 300% auto no-repeat}
+.portraits button:nth-child(2) b{background-position:center top}
+.portraits button:nth-child(3) b{background-position:right top}
+.portraits span{padding:11px;font-size:15px}
+#study p{margin-top:16px;font-size:14px;line-height:1.6;word-break:keep-all;color:#bdc0d0}
+.studyLinks{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
+.studyLinks a{display:flex;min-height:40px;align-items:center;justify-content:center;padding:8px 14px;border-radius:8px;border:1px solid #a588594f;color:#f1d5a2;background:#292737;font-size:14px;text-decoration:none}
+.studyLinks a:hover,.studyLinks a:focus-visible{border-color:#d4ad6c;background:#443a36}
+.angles{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:3px 0 9px}
+.angles button{color:#dfc79c;background:#252636;font-size:12px;height:28px;padding:0 2px;border-radius:6px}
+.angles button:hover{background:#413933;color:var(--glow)}
+@media(max-width:1100px){#reset span{display:none}}
+@media(min-width:951px) and (max-width:1020px){#mirror span{display:none}}
+@media(max-width:635px){#mirror span{display:none}}
+@media(max-width:555px){
+ #study{padding:14px}.studyHead h2{font-size:16px}.studyHead{margin:0 0 8px}
+ .studyLinks a{flex:1;padding:8px 4px;font-size:13px;white-space:nowrap}
+ .portraits{gap:6px}.portraits span{padding:8px 3px;font-size:13px}#study p{font-size:13px}
+}
+@media(min-width:380px) and (max-width:555px){#mirror{width:auto;padding:0 6px;gap:4px}#mirror span{display:inline;font-size:12px}}
+@media(min-width:380px) and (max-width:408px){#cast button{padding:0 4px;gap:3px}.tools{gap:1px}}
+@media(max-width:367px){.portrait{display:none}#cast button{padding:0 6px}.tools{gap:0}.topButtons{gap:2px}}
+@container (width < 345px){.topButtons button{width:27px;height:30px}}

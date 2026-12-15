@@ -1,0 +1,65 @@
+/* Live input belongs to the stage UI, outside every capture canvas. */
+#mirrorPanel{
+  --edge:19px;--top:65px;
+  position:absolute;z-index:3;top:var(--top);right:var(--edge);
+  width:min(322px,calc(100% - 2 * var(--edge)));max-height:calc(100% - var(--top) - 9px);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  color:#f5f1e9;background:linear-gradient(128deg,#202236f7,#101221ef);
+  border:1px solid #d4b27b61;border-radius:14px;box-shadow:0 10px 32px #080b2052;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+#mirrorGuide{padding:14px 17px 17px}
+.mirror-heading,.mirror-status{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mirror-heading h2{font-size:16px}
+#mirrorClose{width:32px;height:32px;margin-right:-7px;padding:0}
+#mirrorGuide p{font-size:13px;line-height:1.57;word-break:keep-all;margin-top:9px;color:#e1e3ef}
+#mirrorGuide .mirror-privacy{color:#b8bacd;font-size:12px;border-top:1px solid #ffffff18;padding-top:10px;margin-top:12px}
+#mirrorPanel[data-state=error] #mirrorMessage{color:#ffbfab}
+#mirrorStart{margin-top:15px;min-height:40px;width:100%;color:#272019;background:linear-gradient(115deg,#f4dcaa,#e4be83);font-weight:700}
+#mirrorStart:hover{filter:brightness(1.08)}
+#mirrorPanel:is([data-state=loading],[data-state=running]){border-radius:12px;background:#101325eb;border-color:#ffffff30}
+#mirrorPanel[data-state=loading]{width:min(209px,calc(100% - 2 * var(--edge)))}
+#mirrorPanel[data-state=running]{width:172px}
+#mirrorSession{padding:5px}
+.mirror-status{position:sticky;top:0;z-index:1;gap:6px}
+#mirrorStatus{display:flex;align-items:center;gap:7px;padding-left:7px;font-size:12px;line-height:1.3;font-weight:600;word-break:keep-all}
+#mirrorStatus:before{content:'';width:6px;height:6px;flex-shrink:0;border-radius:50%;background:#68e7be;box-shadow:0 0 7px #68e7be66}
+#mirrorPanel[data-state=loading] #mirrorStatus:before{background:var(--glow);box-shadow:0 0 7px #edc37e66}
+#mirrorStop{height:32px;flex-shrink:0;gap:6px;padding:0 9px;background:#5b28357a;border-color:#ff9a9345;color:#ffc1ba;font-size:12px;font-weight:650}
+#mirrorStop:hover{background:#673141}
+#mirrorStop b{display:block;width:8px;height:8px;border-radius:1.5px;background:#ff998f}
+#mirrorControls{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:4px;padding-top:4px;border-top:1px solid #ffffff1c}
+#mirrorControls button{padding:0;gap:3px;flex-direction:column;min-height:46px;border-radius:7px;font-size:11px}
+#mirrorControls svg{width:16px;height:16px}
+#mirrorControls button[aria-pressed=true]{background:#ffda971a;border-color:#ffd89745}
+/* Use an inline muted video even with preview off, for WebKit playback. */
+#mirrorSession video{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
+#mirrorPanel[data-preview=true] video{display:block;position:static;margin-top:5px;width:100%;height:auto;max-height:26vh;opacity:1;object-fit:contain;background:#080910;border-radius:8px}
+#mirrorPanel[data-mirror=true] video{transform:scaleX(-1)}
+@media(max-width:950px){
+  #mirrorPanel{--top:51px;--edge:12px}
+}
+@container (width < 580px){
+  #mirrorPanel[data-state=running]{width:134px}
+  #mirrorStop{padding:0 7px}
+  #mirrorStatus{padding-left:3px;gap:5px;font-size:11px}
+  #mirrorControls button{min-height:35px}
+  #mirrorControls span{display:none}
+  #mirrorControls svg{width:17px;height:17px}
+}
+/* Keep the eyes clear in a phone-sized close-up. Expand only for a preview. */
+@media(min-height:640px){
+  @container (width < 510px){
+    #mirrorPanel[data-state=running][data-preview=false]{width:66px}
+    #mirrorPanel[data-preview=false][data-state=running] .mirror-status{flex-direction:column;gap:5px}
+    #mirrorPanel[data-preview=false][data-state=running] #mirrorStatus{min-height:20px;padding:0;gap:3px;letter-spacing:-.04em}
+    #mirrorPanel[data-preview=false] #mirrorControls{grid-template-columns:1fr;gap:2px}
+    #mirrorPanel[data-preview=false] #mirrorControls button{min-height:39px;gap:2px}
+    #mirrorPanel[data-preview=false] #mirrorControls span{display:block}
+  }
+}
+@media(max-height:565px){
+  #mirrorGuide{padding:8px 13px 13px}
+  #mirrorGuide p,#mirrorGuide .mirror-privacy{margin-top:5px;line-height:1.4}
+  #mirrorStart{margin-top:10px;min-height:35px}
+}

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#10121c">
+  <title>Rêverie · 로판 아바타 리그 3D</title>
+  <script>
+    document.documentElement.dataset.render=['2d','safe'].includes(new URLSearchParams(location.search).get('mode'))?'classic':'royal';
+  </script>
+  <link rel="icon" href="assets/crest.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="scriptbook.css">
+  <link rel="stylesheet" href="mirror.css">
+  <link rel="stylesheet" href="portraits.css">
+  <link rel="stylesheet" href="royal/performance.css">
+  <link rel="stylesheet" href="atelier/stage.css">
+</head>
+<body>
+<header>
+  <h1><img alt="" src="assets/crest.svg">로판 아바타 리그</h1>
+  <nav id="cast" aria-label="캐릭터">
+    <button data-cast="prince" aria-pressed="true"><span class="portrait prince"></span>황태자</button>
+    <button data-cast="duke" aria-pressed="false"><span class="portrait duke"></span>북부대공</button>
+  </nav>
+  <nav id="dimension" aria-label="렌더링 방식">
+    <a href="?" data-engine="royal">3D</a>
+    <a href="?mode=2d" data-engine="classic">2.5D</a>
+  </nav>
+  <div class="tools">
+    <button id="mirror" aria-label="카메라 모드" aria-expanded="false" title="카메라 모드"><i data-icon="webcam"></i><span>카메라</span></button>
+    <button id="demo" class="primary"><i data-icon="play"></i><span>라이브 데모</span></button>
+    <button id="reset" aria-label="초기화" title="초기화"><i data-icon="reset"></i><span>초기화</span></button>
+    <button id="sound" aria-label="음악 켜기" title="음악 켜기" aria-pressed="false"><i data-icon="mute"></i></button>
+    <button id="fullscreen" aria-label="전체 화면" title="전체 화면"><i data-icon="expand"></i></button>
+  </div>
+</header>
+<main>
+  <aside id="actions" aria-label="표정과 모션">
+    <section id="emote"><h2><i data-icon="smile"></i>표정</h2>
+      <div class="grid" id="expressions"></div>
+      <label class="range strength"><span>표정 강도</span><input id="strength" aria-label="표정 강도" type="range" min="0" max="100" value="100"><output>100%</output></label>
+    </section>
+    <section id="move"><h2><i data-icon="motion"></i>모션</h2><div class="grid" id="motions"></div>
+      <div id="tempo" role="group" aria-label="재생 속도"><button id="reel" title="전신과 표정 이어서 시연" aria-pressed="false"><i data-icon="play"></i><span>모션 시연</span></button>
+        <button data-speed=".35" aria-pressed="false">0.35×</button><button data-speed=".65" aria-pressed="false">0.65×</button><button data-speed="1" aria-pressed="true">1×</button>
+      </div></section>
+    <section id="role">
+      <div class="roleTitle">
+        <h2><i data-icon="theatre"></i>역할 연기</h2>
+        <button class="royal" id="spoken" aria-pressed="true" aria-label="대사 음성" title="대사 음성 끄기"><i data-icon="sound"></i><span>음성</span></button>
+        <button id="write" aria-haspopup="dialog"><i data-icon="write"></i>내 대본</button>
+      </div>
+      <div id="scenes"></div>
+      <button id="replay" hidden aria-pressed="false"><i data-icon="play"></i>내 대본 재생</button>
+    </section>
+  </aside>
+  <div id="viewport">
+    <div id="stage" data-bg="palace" data-cast="prince">
+      <canvas id="scenery" aria-hidden="true"></canvas>
+      <canvas id="player" aria-label="캐릭터 무대 · 드래그로 고개 조절, 두 손가락 또는 휠로 확대"></canvas>
+      <canvas id="fx"></canvas>
+      <div class="dim"></div>
+      <div class="stageTop">
+        <span class="live"><b></b>LIVE</span>
+        <button id="listen" hidden><i data-icon="sound"></i>대사 듣기</button>
+        <div class="topButtons">
+          <button id="portraits" class="royal" aria-label="각도별 원화" aria-haspopup="dialog" title="각도별 원화"><i data-icon="image"></i></button>
+          <button id="orbit" class="royal" aria-label="자동 회전" aria-pressed="false" title="자동 회전"><i data-icon="orbit"></i></button>
+          <button id="record" title="영상 녹화" aria-pressed="false" aria-label="영상 녹화"><b></b><span></span></button>
+          <button id="photo" title="캐릭터 PNG 저장" aria-label="캐릭터 PNG 저장"><i data-icon="camera"></i></button>
+          <button id="focus" aria-label="무대만 보기" title="무대만 보기"><i data-icon="focus"></i></button>
+        </div>
+      </div>
+      <div id="countIn" role="group" aria-labelledby="countTitle" hidden>
+        <div class="countCard">
+          <span id="countTitle"></span>
+          <div class="countDial">
+            <svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="50"/><circle cx="52" cy="52" r="50" pathLength="100"/></svg>
+            <strong role="status" aria-live="assertive" id="countNumber"></strong>
+          </div>
+          <button id="cancelCount">취소</button>
+        </div>
+      </div>
+      <span id="micState" hidden></span>
+      <div class="identity">
+        <div class="title"><span id="rank">황태자</span><b></b></div>
+        <div id="name">카이엘</div><div id="roman">KAEL</div>
+      </div>
+      <div id="dialogue" hidden>
+        <div><strong id="actor"></strong><small id="sceneName"></small><button id="endScene" title="연기 종료" aria-label="연기 종료"><i data-icon="x"></i></button></div>
+        <p id="line" aria-live="polite"></p><div class="progress"></div>
+      </div>
+      <div id="dock">
+        <div id="touchMode" class="royal" aria-label="드래그 동작">
+          <button id="rotate" aria-label="드래그로 회전" title="드래그로 회전" aria-pressed="true"><i data-icon="rotate3d"></i><span>회전</span></button>
+          <button id="grab" aria-label="부위 조작" title="부위 조작" aria-pressed="false"><i data-icon="hand"></i><span>조작</span></button>
+        </div>
+        <div id="camera" aria-label="카메라 거리">
+        <button data-zoom="0"><i data-icon="full"></i>전신</button>
+        <button data-zoom="1" aria-pressed="true"><i data-icon="half"></i>상반신</button>
+        <button data-zoom="2"><i data-icon="face"></i>얼굴</button>
+        </div>
+        <button id="pause" aria-label="동작 멈춤" title="동작 멈춤" aria-pressed="false"><i data-icon="pause"></i></button>
+        <button id="partsMobile" title="파츠 보기" aria-label="파츠 보기" aria-pressed="false"><i data-icon="layers"></i><span>파츠</span></button>
+        <button id="front" class="royal" title="정면으로 복귀" aria-label="정면으로 복귀"><i data-icon="axis"></i><span id="compass">0°</span></button>
+      </div>
+      <span id="notice" role="status"></span>
+      <div id="loading"><img src="assets/crest.svg" alt="">무대 준비 중</div>
+    </div>
+  </div>
+  <aside id="settings" aria-label="세부 설정">
+    <nav id="tabs"><button aria-pressed="true" data-tab="params"><i data-icon="tune"></i>세부 설정</button><button data-tab="layers"><i data-icon="layers"></i>레이어</button></nav>
+    <div id="params">
+      <div class="switches">
+        <label><input type="checkbox" id="track" checked>시선 따라가기</label>
+        <label><input type="checkbox" id="blink" checked>자동 깜빡임</label>
+        <label><input type="checkbox" id="breathe" checked>호흡</label>
+        <label><input type="checkbox" id="physics" checked>물리 효과</label>
+      </div>
+      <details id="lighting" class="royal" open>
+        <summary><i data-icon="orbit"></i>카메라와 조명<i data-icon="down"></i></summary>
+        <div class="angles" aria-label="얼굴 각도">
+          <button data-angle="-90">−90°</button><button data-angle="-45">−45°</button>
+          <button data-angle="0">정면</button>
+          <button data-angle="45">45°</button><button data-angle="90">90°</button>
+        </div>
+        <label class="range"><span>수평 회전</span><input id="azimuth" aria-label="수평 회전" min="-180" max="180" value="0" type="range"><output>0°</output></label>
+        <label class="range"><span>시점 높이</span><input id="elevation" aria-label="시점 높이" min="-24" max="31" value="0" type="range"><output>0°</output></label>
+        <div id="lamps" role="group" aria-label="광원 색상">
+          <button data-lamp="auto" aria-pressed="true" title="배경에 맞춰 금빛과 달빛을 바꿉니다">자동</button>
+          <button data-lamp="gold" aria-pressed="false">금빛</button>
+          <button data-lamp="moon" aria-pressed="false">달빛</button>
+          <button data-lamp="rose" aria-pressed="false">장밋빛</button>
+        </div>
+        <label class="range" title="역광, 빛줄기와 반사광의 세기"><span>광원 효과</span><input id="radiance" aria-label="광원 효과" min="0" max="200" value="120" type="range"><output>120%</output></label>
+        <label class="range"><span>빛 방향</span><input id="lightAngle" aria-label="빛 방향" min="-180" max="180" value="0" type="range"><output>0°</output></label>
+        <label class="range"><span>밝기</span><input id="exposure" aria-label="밝기" min="65" max="135" value="100" type="range"><output>100%</output></label>
+        <label class="cast-shadow"><input type="checkbox" id="shadowing" checked>실시간 그림자</label>
+      </details>
+      <div id="groups"></div>
+    </div>
+    <div id="layers" hidden></div>
+    <template id="partsTemplate">
+      <div class="partTools">
+        <div class="partActions">
+          <button id="reveal" aria-pressed="false">속그림 보기</button>
+          <button id="restore">전체 복원</button>
+        </div>
+        <label class="range spread"><span>파츠 간격</span><input type="range" id="spread" aria-label="파츠 간격" min="0" max="100" value="0"><output>0%</output></label>
+        <div class="partInfo">
+          <span id="partStats"></span>
+          <label>관절 표시<input type="checkbox" id="wire"></label>
+        </div>
+        <input type="search" id="findPart" placeholder="눈동자, 앞머리, 장갑…" aria-label="파츠 검색" autocomplete="off">
+        <div id="choice" hidden>
+          <canvas id="piece" width="152" height="136" aria-hidden="true"></canvas>
+          <div><strong id="pieceName"></strong><small id="pieceSize"></small><div class="pieceActions"><button id="zoomPiece" aria-pressed="false">확대</button><button id="exportPiece">투명 PNG 저장</button></div></div>
+          <button id="unpick" aria-label="파츠 선택 해제"><i data-icon="x"></i></button>
+        </div>
+      </div>
+      <p id="pieceGuide">캐릭터에서 파츠를 골라 확대하거나 저장하세요. 좌우는 화면 기준입니다.</p>
+      <div id="inventory"></div>
+    </template>
+    <div id="backdrop">
+      <h2><i data-icon="image"></i>배경</h2>
+      <div><button data-bg="palace" aria-pressed="true"><b></b>황궁</button><button data-bg="north"><b></b>북부</button><button data-bg="night"><b></b>단색</button><button data-bg="clear"><b></b>투명</button><button data-bg="green"><b></b>크로마키</button></div>
+    </div>
+  </aside>
+<nav id="mobile" aria-label="조작 패널">
+  <button data-pane="emote" aria-pressed="true"><i data-icon="smile"></i>표정</button>
+  <button data-pane="move"><i data-icon="motion"></i>모션</button>
+  <button data-pane="role"><i data-icon="theatre"></i>역할 연기</button>
+  <button data-pane="settings"><i data-icon="tune"></i>설정</button>
+</nav>
+</main>
+<dialog id="take" aria-labelledby="takeTitle">
+  <form autocomplete="off">
+    <div class="takeHead"><h2 id="takeTitle">영상 녹화</h2><button id="takeClose" type="button" aria-label="녹화 설정 닫기"><i data-icon="x"></i></button></div>
+    <fieldset id="takeInputs">
+      <legend>녹화할 목소리</legend>
+      <div class="takeModes">
+        <label><input name="voice" type="radio" value="mute" checked><span>마이크 끄기</span></label>
+        <label><input name="voice" type="radio" value="original"><span>내 목소리</span></label>
+        <label><input name="voice" type="radio" value="change"><span>변조된 목소리</span></label>
+      </div>
+      <div id="characters" hidden>
+        <label><input type="radio" name="preset" value="prince" checked><span><b class="portrait prince"></b>황태자<small>밝은 미성</small></span></label>
+        <label><input type="radio" name="preset" value="duke"><span><b class="portrait duke"></b>북부대공<small>깊은 저음</small></span></label>
+      </div>
+      <label class="takeOption"><input type="checkbox" id="stageSound" checked>무대 소리 포함 <small>켜진 대사 음성 · 음악</small></label>
+      <label class="takeOption" hidden><input type="checkbox" id="takeReplay" checked><span></span></label>
+    </fieldset>
+    <p id="takePrivacy">캐릭터 무대만 저장합니다. 카메라 원본은 녹화되지 않습니다.</p>
+    <p id="takeMessage" role="status" hidden></p>
+    <button id="takeStart" type="submit"><b></b><span>녹화 시작</span><small>3초 카운트 후</small></button>
+  </form>
+</dialog>
+<dialog id="study" aria-labelledby="studyTitle">
+  <div class="studyHead"><h2 id="studyTitle"></h2><button id="studyClose" aria-label="원화 닫기"><i data-icon="x"></i></button></div>
+  <div class="portraits">
+    <button data-angle="0"><b></b><span>정면</span></button>
+    <button id="artPose" data-angle="32" data-elevation="-7"><b></b><span>원화 사선</span></button>
+    <button data-angle="90"><b></b><span>옆모습</span></button>
+  </div>
+  <p>그림을 누르면 3D 무대가 해당 구도로 전환됩니다. 사선은 수평 32°, 높이 −7°로 원화에 맞췄습니다.</p>
+  <div class="studyLinks">
+    <a id="compareFace" href="./compare/" target="_blank" rel="noopener">원화와 수정 전후 비교 ↗</a>
+    <a id="inspectFace" href="./structure/" target="_blank" rel="noopener">골격과 피부 비교 ↗</a>
+  </div>
+</dialog>
+<dialog id="scriptbook" aria-labelledby="bookTitle">
+  <form autocomplete="off">
+    <div class="bookTop">
+      <span id="byline" class="portrait"></span>
+      <h2 id="bookTitle"><span></span>내 대본</h2>
+      <button type="button" id="shelve" aria-label="대본 닫기"><i data-icon="x"></i></button>
+    </div>
+    <div id="sheet"></div>
+    <div class="bookBottom">
+      <p>한 줄에 최대 40자까지 쓸 수 있어요.<br>대본은 이 탭을 새로고침하면 사라집니다.</p>
+      <button type="submit"><i data-icon="play"></i>이 대본으로 연기</button>
+    </div>
+  </form>
+</dialog>
+<script type="module">
+  import('./app.js').catch(()=>{
+    const box=document.querySelector('#loading');
+    box.innerHTML='리소스를 불러오지 못했습니다. <button>다시 시도</button>';
+    box.querySelector('button').onclick=()=>location.reload();
+  });
+</script>
+</body>
+</html>

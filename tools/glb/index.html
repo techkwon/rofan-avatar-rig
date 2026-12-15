@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rêverie · GLB 내보내기</title>
+<style>
+  body{margin:10vh auto;padding:2rem;max-width:36rem;background:#1b1a27;color:#fff8ef;font:16px/1.65 system-ui}
+  h1{font-size:1.55rem}button{font:inherit;padding:.55rem 1rem;border:1px solid #d7b376;border-radius:.34rem;background:#29283b;color:#ffe2b0;cursor:pointer}
+  button:disabled{opacity:.5}output{display:block;margin-top:1.1rem}
+</style>
+<main>
+  <h1>Rêverie · GLB 내보내기</h1>
+  <p>캐릭터를 선택하면 브라우저에서 모델과 애니메이션을 한 파일로 저장합니다. Blender의 glTF 2.0 가져오기로 열어 주세요.</p>
+  <button data-key="prince">황태자</button>
+  <button data-key="duke">북부대공</button>
+  <output aria-live="polite"></output>
+</main>
+<script type="module">
+  import {createGlb} from './export.js';
+  window.createGlb=createGlb;
+  const buttons=document.querySelectorAll('button'),message=document.querySelector('output');
+  for(const button of buttons)button.onclick=async()=>{
+    buttons.forEach(b=>b.disabled=true);
+    message.textContent='모델과 관절 애니메이션을 저장하고 있습니다.';
+    try{
+      const key=button.dataset.key,bytes=await createGlb(key);
+      const url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
+      const link=document.createElement('a');
+      link.href=url;link.download=key+'.glb';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      message.textContent=link.download+' · '+(bytes.length/1048576).toFixed(1)+' MB';
+    }catch(error){message.textContent=error.message}
+    finally{buttons.forEach(b=>b.disabled=false)}
+  };
+</script>
+</html>

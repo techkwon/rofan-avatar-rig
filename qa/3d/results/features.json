@@ -1,0 +1,242 @@
+{
+  "camera": {
+    "w": 540,
+    "h": 510,
+    "zoom": 3,
+    "target": [
+      0,
+      174.1,
+      3
+    ],
+    "shift": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "time": 1.6,
+  "results": [
+    {
+      "character": "prince",
+      "views": [
+        {
+          "before": {
+            "degrees": -45,
+            "eyePx": 80.1712,
+            "heightPx": 17.4157,
+            "wingPx": 7.7028,
+            "eyeDeg": 6.863,
+            "outerDeg": 3.7728,
+            "tipDeg": 4.3588,
+            "browDeg": 9.2526
+          },
+          "after": {
+            "degrees": -45,
+            "eyePx": 80.1123,
+            "heightPx": 17.5948,
+            "wingPx": 6.7081,
+            "eyeDeg": 6.1391,
+            "outerDeg": 3.2856,
+            "tipDeg": 3.6659,
+            "browDeg": 7.7699
+          },
+          "wingReductionPct": 12.9136
+        },
+        {
+          "before": {
+            "degrees": 45,
+            "eyePx": 80.1712,
+            "heightPx": 17.4157,
+            "wingPx": 7.7028,
+            "eyeDeg": 6.863,
+            "outerDeg": 3.7728,
+            "tipDeg": 4.3588,
+            "browDeg": 9.2526
+          },
+          "after": {
+            "degrees": 45,
+            "eyePx": 80.1123,
+            "heightPx": 17.5948,
+            "wingPx": 6.7081,
+            "eyeDeg": 6.1391,
+            "outerDeg": 3.2856,
+            "tipDeg": 3.6659,
+            "browDeg": 7.7699
+          },
+          "wingReductionPct": 12.9136
+        }
+      ],
+      "lipAdvanceMm": [
+        {
+          "part": "upper",
+          "left": 0,
+          "center": 0,
+          "right": 0
+        },
+        {
+          "part": "lower",
+          "left": -0.3704,
+          "center": -0.2423,
+          "right": -0.3704
+        }
+      ],
+      "maxNoseDeltaMm": 0,
+      "profile": {
+        "before": {
+          "chin": {
+            "yCm": 168.1244,
+            "zMm": 86.5406,
+            "peak": true
+          },
+          "fold": {
+            "yCm": 169.5762,
+            "zMm": 84.327,
+            "peak": false
+          },
+          "lowerLip": {
+            "yCm": 170.3818,
+            "zMm": 89.2041,
+            "peak": true
+          },
+          "foldDepthMm": 3.9266,
+          "maxTurnDeg": 27.07
+        },
+        "after": {
+          "chin": {
+            "yCm": 168.1244,
+            "zMm": 86.5406,
+            "peak": true
+          },
+          "fold": {
+            "yCm": 169.7375,
+            "zMm": 84.6037,
+            "peak": false
+          },
+          "lowerLip": {
+            "yCm": 170.4649,
+            "zMm": 88.8068,
+            "peak": true
+          },
+          "foldDepthMm": 3.4988,
+          "maxTurnDeg": 27.3495
+        },
+        "deltaZMm": {
+          "lowerLip": -0.3974,
+          "fold": 0.2767,
+          "chin": 0
+        }
+      }
+    },
+    {
+      "character": "duke",
+      "views": [
+        {
+          "before": {
+            "degrees": -45,
+            "eyePx": 78.8013,
+            "heightPx": 15.0568,
+            "wingPx": 8.1285,
+            "eyeDeg": 8.3503,
+            "outerDeg": 5.8802,
+            "tipDeg": 6.2893,
+            "browDeg": 12.8658
+          },
+          "after": {
+            "degrees": -45,
+            "eyePx": 78.7343,
+            "heightPx": 15.2358,
+            "wingPx": 7.2841,
+            "eyeDeg": 7.4268,
+            "outerDeg": 5.1694,
+            "tipDeg": 5.406,
+            "browDeg": 11.3563
+          },
+          "wingReductionPct": 10.388
+        },
+        {
+          "before": {
+            "degrees": 45,
+            "eyePx": 78.8013,
+            "heightPx": 15.0568,
+            "wingPx": 8.1285,
+            "eyeDeg": 8.3503,
+            "outerDeg": 5.8802,
+            "tipDeg": 6.2893,
+            "browDeg": 12.8658
+          },
+          "after": {
+            "degrees": 45,
+            "eyePx": 78.7343,
+            "heightPx": 15.2358,
+            "wingPx": 7.2841,
+            "eyeDeg": 7.4268,
+            "outerDeg": 5.1694,
+            "tipDeg": 5.406,
+            "browDeg": 11.3563
+          },
+          "wingReductionPct": 10.388
+        }
+      ],
+      "lipAdvanceMm": [
+        {
+          "part": "upper",
+          "left": 0,
+          "center": 0,
+          "right": 0
+        },
+        {
+          "part": "lower",
+          "left": 0,
+          "center": 0,
+          "right": 0
+        }
+      ],
+      "maxNoseDeltaMm": 0,
+      "profile": {
+        "before": {
+          "chin": {
+            "yCm": 168.1244,
+            "zMm": 85.4239,
+            "peak": true
+          },
+          "fold": {
+            "yCm": 169.5762,
+            "zMm": 82.8814,
+            "peak": false
+          },
+          "lowerLip": {
+            "yCm": 170.3824,
+            "zMm": 88.9801,
+            "peak": true
+          },
+          "foldDepthMm": 4.8289,
+          "maxTurnDeg": 28.8671
+        },
+        "after": {
+          "chin": {
+            "yCm": 168.1244,
+            "zMm": 85.4239,
+            "peak": true
+          },
+          "fold": {
+            "yCm": 169.5762,
+            "zMm": 82.8814,
+            "peak": false
+          },
+          "lowerLip": {
+            "yCm": 170.3824,
+            "zMm": 88.9801,
+            "peak": true
+          },
+          "foldDepthMm": 4.8289,
+          "maxTurnDeg": 28.8671
+        },
+        "deltaZMm": {
+          "lowerLip": 0,
+          "fold": 0,
+          "chin": 0
+        }
+      }
+    }
+  ],
+  "failures": []
+}

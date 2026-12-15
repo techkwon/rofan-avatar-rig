@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko">
+<meta charset="utf-8">
+<title>Rêverie · 눈매와 입술 비교</title>
+<style>*{margin:0}body{background:#13141f}canvas{display:block;max-width:100%;margin:auto}</style>
+<canvas width="1792" height="1172"></canvas>
+<script type="module">
+import {featureArt} from '../../../tools/feature-art.mjs';
+const query=new URLSearchParams(location.search);
+const revision=query.get('v')||'after',angle=+(query.get('angle')||45);
+const full=revision==='after',side=angle<0,frame=angle===32?13:(angle+90)/15;
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const image=async src=>{const doc=new Image();doc.src=src;await doc.decode();return doc};
+const width=540,height=510,pad=12,first=148,accent='#f1cd92',paper='#fff3db';
+function label(value,x,y,size,color=paper,align='center'){
+  ctx.textAlign=align;ctx.textBaseline='middle';ctx.font='600 '+size+'px "Apple SD Gothic Neo",system-ui';
+  ctx.fillStyle=color;ctx.fillText(value,x,y);
+}
+try{
+  ctx.fillStyle='#13141f';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#20202d';ctx.fillRect(0,0,canvas.width,70);
+  ctx.fillStyle=accent;ctx.fillRect(28,21,3,30);
+  label('Rêverie     /     눈매와 입술',50,37,30,paper,'left');
+  label(angle===32?'원화 구도   ·   높이 −7°':'3D '+(side?'오른쪽 ':'왼쪽 ')+Math.abs(angle)+'°   ·   눈높이',1764,37,21,accent,'right');
+  for(const [i,name] of ['원화','3D 수정 전','3D 수정 후'].entries()){
+    label(name,first+i*(width+pad)+width/2,103,23,i===2?accent:paper);
+  }
+  for(const [row,actor] of ['prince','duke'].entries()){
+    const y=128+row*(height+pad);
+    const src=version=>full?actor+'-'+version+'.png':version+'-zoom'+angle+'.png';
+    const [art,before,after]=await Promise.all([image('../../../art/'+actor+(side?'-reverse':'-turnaround')+'.png'),
+      image(src('before')),image(src(revision))]);
+    const index=side?Math.floor((-angle-15)/30):Math.round(angle/45);
+    label(row?'북부대공':'황태자',74,y+225,23,accent);
+    label(row?'카시안':'카이엘',74,y+265,23);
+    ctx.save();ctx.translate(first,y);featureArt(ctx,art,actor,index,side);ctx.restore();
+    for(const [i,img] of [before,after].entries()){
+      const x=first+(1+i)*(width+pad);
+      ctx.drawImage(img,full?(frame%4)*width:0,(full?Math.floor(frame/4):row)*height,
+        width,height,x,y,width,height);
+    }
+  }
+  window.result={gl:0,w:canvas.width,h:canvas.height};
+}catch(error){window.result={error:String(error)}}
+</script></html>

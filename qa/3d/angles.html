@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8"><base href="../../public/">
+<title>Rêverie 3D · 모델 검수</title>
+<style>body{margin:0;background:#393b4a;color:white}canvas{display:block}</style>
+<body><canvas></canvas>
+<script type="module">
+const a=new URLSearchParams(location.search);
+const nums=(key,d='0')=>(a.get(key)||d).split(',').map(Number);
+try{
+ const src=a.get('revision')==='before'?'../qa/3d/features/base/royal/':'./royal/';
+ const {theatre,spin}=await import(src+'engine.js');
+ const {Atelier}=await import(src+'atelier.js');
+ const {groups}=await import('./controls.js');
+ const {sample}=await import('./choreography.js');
+ const defaults=Object.fromEntries(groups.flatMap(g=>g[2].map(([key,,,,rest=0])=>[key,rest])));
+ const w=+(a.get('w')||450),h=+(a.get('h')||580),ss=+(a.get('ss')||1.4),zoom=+(a.get('z')||2);
+ const people=(a.get('who')||'prince,duke').split(',');
+ const angles=nums('a','0,40,90'),times=nums('t','1.6'),emotes=nums('e'),motions=nums('m','-1');
+ const cases=[];
+ for(const angle of angles)for(const t of times)for(const emotion of emotes)for (const motion of motions)
+   cases.push({angle,t,emotion,motion,pitch:+a.get('pitch')});
+ // Four by four comparison plates reserve the last row for the profile
+ // and the additional downstage view used by the illustrated study.
+ if(a.has('comparison')){
+   if(cases.length!==13||people.length!==1||angles.some((n,i)=>n!==-90+i*15))throw Error('13개 각도와 한 배역이 필요합니다.');
+   cases.push({...cases[0],angle:32,pitch:-7*Math.PI/180});
+ }
+ // For the prince's lower-face study, keep the camera, lens and pose of
+ // the original tiles and sample the silhouette at four times their size.
+ const chin=a.has('chin');
+ if(chin){
+   cases.splice(0,cases.length,...[32,45,90].map(angle=>({
+     ...cases[0],angle,pitch:angle===32?-7*Math.PI/180:0
+   })));
+ }
+ const cols=chin?3:+(a.get('cols')||cases.length);
+ const sheet=document.querySelector('canvas'),ctx=sheet.getContext('2d');
+ const factor=chin?4:1;
+ sheet.width=w*cols*factor;sheet.height=h*Math.ceil(cases.length*people.length/cols)*factor;
+ ctx.scale(factor,factor);
+ const detail=a.has('detail'),scale=chin?factor:detail?Math.max(5,ss):ss;
+ const canvas=document.createElement('canvas');canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+ if(detail)ctx.imageSmoothingQuality='high';
+ const paint=theatre(canvas);
+ const hidden=new Set((a.get('hide')||'').split(','));
+ const extra=a.get('p')?JSON.parse(a.get('p')):{};
+ const stats=[];let i=0;
+ for(const who of people){
+   const mesh=new Atelier(),duke=who==='duke',start=performance.now();
+   if(!a.has('bare')){
+     const image=new Image();image.src='assets/'+who+'-turnaround.webp';await image.decode();
+     mesh.texture('portrait',image);
+   }
+   for(const module of (a.get('mod')||'wardrobe,limbs,mantle,sculpt,expression,hair,earring').split(',')){
+     const group=await import(src+module+'.js');
+     group[module==='wardrobe'?'uniform':module](mesh,duke);
+   }
+   const model={duke,...mesh.finish()};
+   const invalid=model.vertices.findIndex(x=>!Number.isFinite(x));
+   if(invalid>=0)throw Error('NaN '+invalid);
+   stats.push({who,triangles:model.indices.length/3,batches:model.batches.length,bones:model.joints.length,ms:Math.round(performance.now()-start)});
+   for (const {angle,t,emotion,motion,pitch} of cases) {
+     const act=sample({character:who,time:t,emotion,motion,motionTime:t});
+     const p={...defaults,time:t,motion,motionTime:t,turn:motion===6?spin(t):0};
+     for(const k in act.pose)p[k]+=act.pose[k];
+     Object.assign(p,extra);
+     const view=paint(model,p,{w,h,zoom,target:a.has("target")?nums("target"):null,hidden,shift:{x:+a.get('x'),y:+a.get('y')},wire:a.has('wire'),shade:!a.has('flat'),
+       angle:angle*Math.PI/180,pitch,lighting:+a.get('light')||1});
+     const x=(i%cols)*w,y=Math.floor(i/cols)*h;i++;
+     const bg=ctx.createLinearGradient(0,y,0,y+h);bg.addColorStop(0,'#555870');bg.addColorStop(1,'#28253b');
+     ctx.fillStyle=bg;ctx.fillRect(x,y,w,h);
+     if(detail){
+       // The two studies keep the same projection as the full head.
+       // Frame a fixed span in head space, never stretch an individual eye.
+       const side=angle<0?-1:1;
+       function crop(anchor,span,top,height){
+         const {x:cx,y:cy,r}=view.at('head',anchor,span);
+         const sw=r*scale,sh=sw*height/w;
+         ctx.drawImage(canvas,cx*scale-sw/2,cy*scale-sh/2,sw,sh,x,y+top,w,height);
+       }
+       crop([side*(duke?3.06:3.11),177.036,6.614],6.814,0,264);
+       crop([0,170.997,8.04],6.577,270,240);
+       ctx.fillStyle='#191926';ctx.fillRect(x,y+264,w,6);
+     }else ctx.drawImage(canvas,x,y,w,h);
+     if(!a.has('clean')){
+       ctx.fillStyle='#0008';ctx.fillRect(x+4,y+h-23,124,20);
+       ctx.font='12px system-ui';ctx.fillStyle='#f2ddae';ctx.fillText(who+' '+angle+'° '+(motion>=0?t+'s':'표정 '+emotion),x+10,y+h-9);
+     }
+   }
+ }
+ const gl=canvas.getContext('webgl2');
+ window.result={stats,gl:gl.getError(),w:sheet.width,h:sheet.height};
+}catch(e){window.result={error:String(e),stack:e.stack}}
+</script>

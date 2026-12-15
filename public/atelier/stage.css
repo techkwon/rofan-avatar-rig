@@ -1,0 +1,101 @@
+#layers .partTools{position:sticky;top:0;background:var(--panel);padding:16px 0 12px;z-index:1;border-bottom:1px solid var(--border)}
+.partActions,.partInfo{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.partActions button{height:34px;flex:1;font-size:13px;color:#ebdcc6;background:#262635;border:1px solid #484351}
+#layers .spread{display:grid;grid-template-columns:64px minmax(0,1fr) 40px;gap:6px;border-bottom:0;margin-top:5px;margin-bottom:0}
+#layers .spread input{width:100%;min-width:0}
+#layers .partInfo label{height:23px;border:0;font-size:12px}#partStats{font-size:12px;color:var(--gold)}
+#findPart{border:1px solid #414254;background:#10121d;border-radius:8px;color:#f2eeed;font:inherit;font-size:13px;padding:9px 11px;width:100%;margin-top:10px}
+#findPart::placeholder{color:#9193a6}
+#choice{display:flex;align-items:center;position:relative;gap:10px;margin-top:11px}
+#choice canvas{width:74px;height:67px;flex-shrink:0;border-radius:6px;background:repeating-conic-gradient(#373948 0 25%,#424454 0 50%) 50%/12px 12px;border:1px solid #ffffff1f}
+#choice strong,#choice small{font-size:13px;line-height:1.45;display:block;word-break:keep-all;max-width:138px}
+#choice small{font-size:11px;color:#aaadc0}
+#choice .pieceActions{display:flex;align-items:center;gap:8px}
+#choice .pieceActions button{padding:4px 0;color:var(--gold);font-size:12px;white-space:nowrap}
+#choice .pieceActions button:hover{text-decoration:underline}
+#choice #zoomPiece{font-weight:600}
+#choice #zoomPiece[aria-pressed=true]{color:#fff2de}
+#stage[data-detail] .identity{display:none}
+@media(max-width:360px),(max-width:620px) and (max-height:565px) and (orientation:landscape){
+  html:not([data-render=royal]) #stage:has(#camera [data-zoom="2"][aria-pressed=true]) .identity{display:none}
+}
+#unpick{padding:2px;position:absolute;right:0;top:0}
+#layers #pieceGuide{margin:11px 0;color:#b7b9cb;font-size:12px;word-break:keep-all}
+#inventory{padding-bottom:16px}
+#inventory summary{gap:8px;height:41px;padding:0 3px}
+#inventory summary span{flex:1;color:#e7ded5}
+#inventory summary svg:first-child{width:16px;height:16px;transform:rotate(-90deg);color:#afafbe}
+#inventory details[open] summary svg:first-child{transform:rotate(0deg)}
+#inventory summary small{font:12px system-ui;color:#a6a6b6}
+.partRow{display:flex;align-items:center;border-top:1px solid #ffffff09;padding:1px 3px 1px 6px;min-height:39px;gap:3px}
+.partRow button{flex:1;justify-content:flex-start;text-align:left;font-size:12px;line-height:1.4;padding:4px 5px;gap:9px;color:#cfcdda;background:none;min-height:37px}
+.partRow button canvas{width:30px;height:27px;flex-shrink:0;border-radius:4px;background:repeating-conic-gradient(#373948 0 25%,#47495b 0 50%) 50%/10px 10px;outline:1px solid #ffffff15}
+.partRow button[aria-pressed=true],.partRow button:hover{color:#ffe0ac;background:#c996521a}
+.partRow:has(input:not(:checked)) button{opacity:.5}
+#inventory input{margin-left:2px;cursor:pointer}
+#inventory summary input:indeterminate{background:#7e715d}
+#inventory summary input:indeterminate:after{transform:translateX(6px)}
+#inventory:has(details:not([hidden])){min-height:50px}
+#inventory:not(:has(details:not([hidden]))):after{content:'일치하는 파츠가 없습니다.';color:#c1bfcb;font-size:13px}
+body[data-parts=true] #player{cursor:crosshair}
+body[data-parts=true] .identity{opacity:.25}
+#tempo{display:flex;align-items:center;gap:3px;margin-top:10px;color:#bcbed0;font-size:12px;white-space:nowrap}
+#tempo #reel{margin-right:auto;gap:4px;padding:0 4px;color:var(--gold);white-space:nowrap}
+#tempo #reel svg{width:12px;height:12px}
+#tempo #reel[aria-pressed=true] svg{fill:var(--gold)}
+#tempo button{min-width:35px;height:26px;padding:0 6px;font-variant-numeric:tabular-nums}
+#tempo button[aria-pressed=true]{border-color:#655338;color:var(--glow);background:#37302c}
+/* Scope the extra stage controls so the native 3D layout remains intact. */
+html:not([data-atelier]) :is(#pause,#tempo,#partsMobile){display:none}
+html:not([data-atelier]) #tempo:has(#reel[aria-pressed=true]){display:flex}
+html:not([data-atelier]) #tempo [data-speed]{display:none}
+html[data-atelier] #spoken.royal{display:inline-flex!important}
+html[data-atelier] :is(#expressions,#motions){grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+html[data-atelier] .grid button{min-width:0;letter-spacing:-.036em}
+html[data-atelier] .emote{max-width:94%;background-size:400% 300%}
+html[data-atelier] #tabs b{font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums}
+html[data-atelier] :is(#pause,#partsMobile){
+  height:47px;min-width:43px;padding-inline:12px;background:#111526c7;backdrop-filter:blur(14px);
+  border:1px solid #fff3;color:#f5f2ea;pointer-events:auto;border-radius:10px
+}
+html[data-atelier] :is(#pause,#partsMobile,#reveal)[aria-pressed=true]{color:#f6d59d;background:#433633;border-color:var(--gold)}
+html[data-atelier] .roleTitle{gap:5px}
+html[data-atelier] .roleTitle h2{white-space:nowrap;margin-right:auto}
+html[data-atelier] #tempo button:disabled{opacity:.49;cursor:default}
+#dimension[aria-busy=true] a:not([aria-current]){color:var(--glow);cursor:progress;animation:stage-wait 1s alternate infinite}
+@keyframes stage-wait{to{background-color:#ceb58929}}
+@media(max-width:1180px){
+ html[data-atelier] #actions .grid button{font-size:11.5px}
+ html[data-atelier] #tempo button{padding-inline:4px}
+}
+@media(max-width:950px){
+ html[data-atelier] :is(#expressions,#motions){grid-template-columns:repeat(6,minmax(0,1fr))}
+ html[data-atelier] :is(#pause,#partsMobile){min-width:34px;height:37px;padding:0 8px;font-size:12px;gap:3px}
+ html[data-atelier] :is(#pause,#partsMobile) svg{width:16px}
+ html[data-atelier] #layers .partTools{position:static;padding:10px 0}
+ html[data-atelier] #layers .spread{height:34px}
+ html[data-atelier] #layers .partActions button{height:32px}
+ html[data-atelier] #choice strong{max-width:200px}
+}
+@media(max-width:380px){
+ html[data-atelier] #partsMobile span{display:none}
+ html[data-atelier] :is(#expressions,#motions){gap:3px}
+ html[data-atelier] #actions .grid button{font-size:11px}
+}
+@media(max-height:565px) and (max-width:950px) and (orientation:landscape){
+ html[data-atelier] :is(#expressions,#motions){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+/* Reuse the native stage controls. Camera rotation and 3D shading remain
+   available on the perspective stage only. */
+html[data-atelier] #lighting.royal{display:block!important}
+html[data-atelier] #lighting :is(.angles,.cast-shadow,.range:has(#azimuth,#elevation,#exposure)){display:none}
+html[data-atelier] #lighting #lamps{margin-top:0}
+html[data-atelier] body:has(#stage:is([data-bg=clear],[data-bg=night],[data-bg=green])) #lighting::after{
+  content:"조명은 황궁과 북부 배경에서 보입니다.";display:block;
+  font-size:12px;line-height:1.5;color:var(--gold);padding-block:4px;word-break:keep-all
+}
+@media(max-height:565px) and (max-width:950px) and (orientation:landscape){
+ html[data-atelier] .switches{grid-template-columns:auto auto;column-gap:5px}
+ html[data-atelier] .switches label{gap:5px;font-size:11.5px;white-space:nowrap}
+}

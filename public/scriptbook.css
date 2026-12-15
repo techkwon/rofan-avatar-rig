@@ -1,0 +1,45 @@
+.roleTitle,.bookTop,.bookBottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.roleTitle{height:20px}
+#write{font-size:12px;gap:5px;color:var(--gold);padding:0 7px;height:26px;border:1px solid #ddbb8036;background:#ebcf9709;border-radius:6px}
+#write svg{width:14px}
+#write:hover,#replay:hover{border-color:#ca9f64;background:#d7b47918}
+#replay{width:100%;height:35px;margin-top:7px;border-color:#d6b37d61;color:var(--glow);font-size:13px}
+#replay svg,.bookBottom button svg{width:13px;height:13px}
+#replay[aria-pressed=true]{background:#45392c}
+#dialogue p{overflow-wrap:anywhere}
+#scriptbook{width:min(536px,95vw);max-width:none;max-height:94dvh;padding:0;overflow:auto;background:#171925;color:#efeff5;border:1px solid #9b835c99;border-radius:17px;box-shadow:0 20px 90px #05040c94;scrollbar-width:thin}
+#scriptbook::backdrop{background:#070b16aa;backdrop-filter:blur(6px)}
+#scriptbook form{padding:22px 24px}
+.bookTop{gap:14px}
+.bookTop .portrait{width:44px;height:44px;border:1px solid #dab980}
+#bookTitle{display:grid;gap:4px;font:600 22px/1.2 var(--serif);color:#ffefd2}
+#bookTitle span{color:#dfbd84;font:500 12px/1.1 system-ui;letter-spacing:.09em}
+#shelve{margin-left:auto;align-self:flex-start;width:34px;height:34px}
+#sheet{display:grid;gap:18px;margin:23px 0}
+#sheet fieldset{padding:0;border:0;min-width:0;margin:0}
+#sheet legend{color:#ebc890;font-size:12px;font-weight:650;padding:0 0 6px}
+#sheet input,#sheet select{appearance:auto;border:1px solid #393e51;background:#10121c;color:#fffcf3;border-radius:7px;padding:0 10px;font-size:15px;height:41px;width:100%;min-width:0}
+#sheet input{cursor:text;user-select:text}
+#sheet fieldset>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:7px}
+#sheet label{display:flex;gap:6px;align-items:center;font-size:12px;color:#bfc2d3;white-space:nowrap}
+#sheet select{font-family:inherit;font-size:13px;flex:1;height:33px;padding:0 4px;background:#242737;cursor:pointer}
+#sheet select:focus-visible{outline:2px solid var(--gold)}
+.bookBottom{border-top:1px solid #35384a;padding-top:16px}
+.bookBottom p{font-size:12px;color:#adb1c3;line-height:1.65;word-break:keep-all}
+.bookBottom button{padding:0 15px;min-height:41px;font-size:14px;font-weight:650;color:#272019;background:linear-gradient(115deg,#f4dcaa,#e4be83)}
+.bookBottom button:hover{filter:brightness(1.08)}
+@media(max-width:950px){
+ .roleTitle{margin-bottom:9px;height:27px}
+ #actions #role .roleTitle h2{display:flex;font-size:13px}
+ #write{min-height:29px}
+}
+@media(max-width:489px){
+ #scriptbook form{padding:17px}
+ #sheet{gap:15px;margin:17px 0}
+ #sheet fieldset>div{gap:6px}
+ #sheet label{display:grid;gap:3px}
+ #sheet input{font-size:16px}
+ .bookBottom{flex-direction:column-reverse}
+ .bookBottom button{width:100%}
+ .bookBottom p{text-align:center;font-size:11px}
+}

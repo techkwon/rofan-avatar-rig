@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11121d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Rêverie · 얼굴 각도 비교</title>
+<link rel="icon" href="__CREST__">
+<style>
+:root{color-scheme:dark;--ink:#11121d;--paper:#fbf0dc;--gold:#f1ce90;--muted:#b2b1c1;--edge:#363746;
+  --serif:"KoPubWorldBatang","AppleMyungjo","Batang","Noto Serif KR",serif;--gap:clamp(12px,1.35vw,24px);
+  --tile:clamp(280px,calc(105vh - 316px),540px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 42% 24%,#222336 0,transparent 64%),var(--ink);min-height:100vh;
+  color:var(--paper);font:15px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  word-break:keep-all;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,p,figure,nav{margin:0}
+button,input{font:inherit;color:inherit;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{border:1px solid transparent;background:none;display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;min-height:42px;padding:0 16px;border-radius:9px;color:#cfced9;font-weight:600;white-space:nowrap}
+button:hover{background:#ffffff0c;color:white}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button[aria-pressed=true]{background:linear-gradient(120deg,#504133,#352e2a);color:#ffe0a6;border-color:#aa895a}
+button:disabled{opacity:.35;cursor:default}
+button svg,.handle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+[hidden]{display:none!important}
+.wrap{width:min(94%,1664px);margin:auto}
+header{background:#12131eeb;border-bottom:1px solid #eee2ff1f}
+header .wrap,.brand,nav,.modes,.presets,.toolbar,.subject,.dock,.rail,.meta,h2{display:flex;align-items:center}
+header .wrap,.toolbar,.meta{justify-content:space-between}
+header .wrap{min-height:80px;padding:12px 0;gap:12px}
+.brand{gap:10px}
+.brand img{width:37px}
+.brand span{font:italic 30px/1 Georgia,serif;color:var(--gold);letter-spacing:-.045em}
+h1{font:600 17px/1.3 var(--serif);letter-spacing:-.03em;border-left:1px solid #454450;padding-left:21px;margin-left:12px}
+nav{gap:6px}
+nav button{min-height:49px;padding:0 17px 0 9px;gap:10px}
+nav canvas{display:block;border-radius:50%;width:34px;height:34px;box-shadow:0 0 0 1px #ffe7b750;background:#343448}
+nav small{font-size:13px;font-weight:500;color:var(--muted)}
+nav button[aria-pressed=true] small{color:#e9cda3}
+main.wrap{max-width:calc(3 * var(--tile) + 2 * var(--gap));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.toolbar{gap:12px;padding:clamp(18px,3.2vh,38px) 0 clamp(16px,2.8vh,32px)}
+.subject{gap:clamp(12px,1.6vw,26px)}
+#details{min-height:39px;padding:0 13px;font-size:14px}
+#details[aria-pressed=false]{border-color:#595462;background:#242332;color:#f3d7a6}
+#details:hover{border-color:var(--gold)}
+#details[aria-pressed=true] .plus{display:none}
+h2{gap:15px;font:500 clamp(26px,2.35vw,39px)/1.2 var(--serif);letter-spacing:-.035em}
+h2 i{width:6px;height:6px;transform:rotate(45deg);background:#cca76d}
+#direction{font:500 clamp(19px,1.7vw,27px)/1.2 var(--serif);color:var(--gold)}
+.modes,.presets{gap:4px;border:1px solid var(--edge);border-radius:12px;background:#13141f;padding:4px;font-size:14px}
+.modes button,.presets button{min-height:37px;padding:0 14px;border-radius:8px}
+.modes button[aria-pressed=true]{background:#37374a;border-color:#555568;color:#fff9ea}
+.modes button[aria-pressed=true] svg{color:var(--gold)}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin:auto}
+figure{min-width:0;overflow:hidden;background:#1d1e2d;border-radius:13px;
+  box-shadow:0 8px 28px #06061933,0 0 0 1px #ffffff24}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:45px;
+  padding:7px clamp(12px,1.25vw,22px);font-size:15px;font-weight:650;color:#f3edf0}
+figcaption small{color:#c2bfcd;font-weight:500;font-size:13px}
+.final{box-shadow:0 8px 30px #06061944,0 0 0 1px #b59763}
+.final figcaption{background:linear-gradient(105deg,#37302b,#25232c);color:var(--gold)}
+.final figcaption small{color:#e6cda3}
+figure canvas{display:block;width:100%;height:auto;aspect-ratio:18/17}
+.gallery:not([data-mode=rows]){grid-template-columns:repeat(2,minmax(0,1fr));max-width:calc(2 * var(--tile) + var(--gap))}
+.gallery:not([data-mode=rows]) .single,.gallery[data-mode=rows] .overlay{display:none}
+.overlay figcaption span:first-child{color:#ece7eb}
+.mask{position:relative;isolation:isolate;--split:50%}
+.mask canvas+canvas{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.divider{position:absolute;top:0;bottom:0;width:2px;background:#fff3d9;left:var(--split);transform:translateX(-50%);
+  box-shadow:0 0 4px #13101acc;pointer-events:none}
+.handle{position:absolute;left:clamp(20px,var(--split),calc(100% - 20px));bottom:12%;width:37px;height:37px;
+  border:1px solid #fff1d0;color:#201822;display:grid;place-items:center;border-radius:50%;
+  background:#f5d89f;box-shadow:0 3px 12px #0907197a;transform:translate(-50%,50%);pointer-events:none}
+.handle svg{width:24px;height:24px}
+#wipe{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y;
+  appearance:none;-webkit-appearance:none}
+#wipe::-webkit-slider-runnable-track{height:100%}
+#wipe::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:100%}
+#wipe::-moz-range-track{height:100%}
+#wipe::-moz-range-thumb{border:0;width:1px;height:100%}
+#wipe:focus-visible~.handle{outline:3px solid white;outline-offset:3px}
+.dock{max-width:1100px;margin:clamp(18px,3.5vh,38px) auto 0;gap:clamp(16px,3vw,46px)}
+.rail{flex:1;gap:clamp(13px,1.45vw,24px);min-width:0}
+.rail button{width:42px;flex:none;border-radius:50%;border-color:#474656;background:#222333;color:var(--gold)}
+.rail button:not(:disabled):hover{border-color:var(--gold)}
+.rail button svg{width:20px;height:20px;flex:none}
+.scale{position:relative;flex:1;min-width:0;height:58px;--start:25%;--length:25%}
+.track,.track:before{position:absolute;height:3px;border-radius:4px}
+.track{top:17px;left:9px;right:9px;background:#4a4959}
+.track:before{content:"";top:0;left:var(--start);width:var(--length);background:#d6af72}
+.tick{position:absolute;background:#888698;top:-2px;width:2px;height:7px;transform:translateX(-50%)}
+.major{height:11px;top:-4px;background:#d1c6ab}
+#angle{position:absolute;top:0;left:0;width:100%;height:38px;display:block;background:transparent;
+  appearance:none;-webkit-appearance:none;touch-action:pan-y}
+#angle::-webkit-slider-runnable-track{height:3px}
+#angle::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-top:-7.5px;width:18px;height:18px;
+  border-radius:50%;border:2px solid #fff0cb;background:#d8aa65;box-shadow:0 0 0 4px #e8bd791a,0 1px 5px #15121e99}
+#angle::-moz-range-track{height:3px;background:transparent}
+#angle::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:2px solid #fff0cb;background:#d8aa65}
+.ticks{position:absolute;left:9px;right:9px;top:35px;color:var(--muted);font-size:12px;white-space:nowrap}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:translateX(-9px)}
+.ticks span:nth-child(2){left:25%}.ticks span:nth-child(3){left:50%}.ticks span:nth-child(4){left:75%}
+.ticks span:last-child{right:0;transform:translateX(9px)}
+.meta{gap:12px;margin-top:clamp(16px,2.7vh,34px);border-top:1px solid #ffffff18;padding-top:15px;
+  font-size:13px;color:var(--muted)}
+.meta kbd{display:inline-block;background:#222331;border-radius:4px;border:1px solid #4b4a59;
+  padding:0 6px;margin-right:3px;color:#e8d4ac;font:15px/20px system-ui}
+#keys{white-space:nowrap}
+#chinStudy{margin:16px auto 0;text-align:center;color:var(--muted);font-size:14px}
+#chinStudy summary{cursor:pointer;color:var(--gold);padding:9px 0;width:fit-content;margin:auto}
+#chinStudy p{margin:5px 0 0}
+#chinSheet{overflow-x:auto;overscroll-behavior-x:contain;max-width:1540px;margin:12px auto;border-radius:12px}
+#chinScale{display:block;cursor:zoom-in;padding:0;width:100%;border:0;background:none}
+#chinScale:focus-visible{outline-offset:-3px}
+#chinScale[aria-pressed=true]{cursor:zoom-out;width:clamp(1020px,200%,1540px)}
+#chinScale img{display:block;width:100%;height:auto}
+#status{color:var(--gold);text-align:center;padding:12px 0}
+@media(pointer:coarse){#keys{display:none}}
+@media(max-width:880px){
+  nav small{display:none}.presets button,.modes button{padding:0 10px}
+  .meta{font-size:12px}.brand span{font-size:27px}h1{padding-left:15px;margin-left:5px}
+  .suffix{display:none}.modes button{gap:5px}h2{gap:9px;font-size:24px}
+  #details{padding:0 9px;gap:6px}
+}
+@media(max-width:670px){
+  .wrap{width:calc(100% - 28px);max-width:520px}
+  header .wrap{flex-wrap:wrap;justify-content:center;padding:10px 0 11px;gap:10px}
+  h1{font-size:15px}.brand span{font-size:24px}.brand img{width:29px}
+  nav{width:100%}nav button{padding:0 4px;flex:1;gap:7px;min-height:44px;font-size:14px}
+  nav canvas{width:30px;height:30px}nav small{display:block;font-size:12px}
+  main.wrap{max-width:520px}
+  .toolbar{padding:12px 0;gap:10px;flex-direction:column}
+  .subject{width:100%;justify-content:space-between}
+  #details{font-size:13px;min-height:37px}
+  h2{font-size:23px;gap:9px}h2 i{width:4px;height:4px}#direction{font-size:17px}
+  .modes{width:100%;font-size:13px;padding:3px;gap:1px}.modes button{flex:1;min-height:35px;gap:5px;padding:0 6px}
+  .modes button svg{width:17px;height:17px}
+  .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .gallery[data-mode=rows] .original{grid-column:1/-1;width:calc(50% - 5.5px);justify-self:center}
+  figcaption{min-height:34px;font-size:13px;padding:6px 9px;gap:3px}
+  figcaption small{font-size:11px}figure{border-radius:9px}
+  .dock{flex-direction:column;gap:10px;margin-top:14px}
+  .rail{width:100%;gap:12px}.rail button{width:38px;min-height:38px}
+  .ticks{font-size:11px}.ticks span:nth-child(even){display:none}
+  .presets{width:100%;font-size:13px;padding:3px}
+  .presets button{flex:1;min-height:36px;padding:0 5px}
+  .meta{display:block;text-align:center;margin:12px auto 0;padding:12px 8px 0;line-height:1.6}
+  #keys{display:none}
+}
+@media(max-width:490px){
+  .gallery:not([data-mode=rows]){grid-template-columns:1fr}
+  .gallery:not([data-mode=rows]) .original{width:50%;justify-self:center}
+  .gallery[data-mode=art] .original{display:none}
+  .overlay figcaption{font-size:14px;min-height:36px}
+}
+@media(max-width:369px){
+  nav small,.modes svg{display:none}
+  h2{font-size:20px}#direction{font-size:16px}
+  figcaption{padding:6px 7px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><img src="__CREST__" alt=""><span lang="fr">Rêverie</span><h1>얼굴 각도 비교</h1></div>
+  <nav aria-label="인물 선택">
+    <button data-actor="prince" aria-pressed="true"><canvas width="80" height="80" aria-hidden="true"></canvas><small>황태자</small> 카이엘</button>
+    <button data-actor="duke" aria-pressed="false"><canvas width="80" height="80" aria-hidden="true"></canvas><small>북부대공</small> 카시안</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div class="toolbar">
+    <div class="subject">
+      <h2><span id="name">카이엘</span><i></i><output id="direction" for="angle">왼쪽 45°</output></h2>
+      <button id="details" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg>
+        눈매·입술
+      </button>
+    </div>
+    <div class="modes" role="group" aria-label="비교 방식">
+      <button data-view="rows" aria-pressed="true" aria-label="나란히 보기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="8" height="16" rx="1.4"/><rect x="14" y="4" width="8" height="16" rx="1.4"/></svg>
+        <span>나란히<span class="suffix"> 보기</span></span>
+      </button>
+      <button data-view="wipe" aria-pressed="false" aria-label="겹쳐 보기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H3v14h6M15 5h6v14h-6M12 2v20M7 10l-2 2 2 2m10-4 2 2-2 2"/></svg>
+        <span>겹쳐<span class="suffix"> 보기</span></span>
+      </button>
+      <button data-view="art" aria-pressed="false" aria-label="원화 대조">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 4H3v16h6M15 4h6v16h-6M4 17l4-5m8 0 4 5"/><circle cx="7" cy="8" r="1"/></svg>
+        원화 대조
+      </button>
+    </div>
+  </div>
+  <p id="status" role="status">비교 이미지를 불러오는 중입니다.</p>
+  <section class="gallery" data-mode="rows" aria-label="원화와 3D 얼굴" aria-busy="true">
+    <figure class="original">
+      <figcaption>원화<small id="artAngle"></small></figcaption>
+      <canvas id="art" width="540" height="510"></canvas>
+    </figure>
+    <figure class="single">
+      <figcaption>3D 수정 전<small class="renderAngle"></small></figcaption>
+      <canvas id="before" width="540" height="510"></canvas>
+    </figure>
+    <figure class="single final">
+      <figcaption>3D 수정 후<small class="renderAngle"></small></figcaption>
+      <canvas id="after" width="540" height="510"></canvas>
+    </figure>
+    <figure class="overlay final">
+      <figcaption><span id="sourceName">수정 전</span><small class="renderAngle"></small><span>수정 후</span></figcaption>
+      <div class="mask">
+        <canvas id="right" width="540" height="510" aria-hidden="true"></canvas>
+        <canvas id="left" width="540" height="510" aria-hidden="true"></canvas>
+        <input id="wipe" type="range" min="0" max="100" value="50" aria-label="수정 전과 수정 후 경계선">
+        <span class="divider"></span>
+        <span class="handle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg></span>
+      </div>
+    </figure>
+  </section>
+  <section class="dock" aria-label="얼굴 각도 조절">
+    <div class="rail">
+      <button id="leftStep" aria-label="왼쪽으로 15도"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="scale">
+        <div class="track" aria-hidden="true"></div>
+        <input type="range" id="angle" dir="rtl" min="-90" max="90" step="15" value="45" aria-label="얼굴 각도">
+        <div class="ticks" aria-hidden="true"><span>왼쪽 90°</span><span>45°</span><span>정면</span><span>45°</span><span>오른쪽 90°</span></div>
+      </div>
+      <button id="rightStep" aria-label="오른쪽으로 15도"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <div class="presets" role="group" aria-label="각도 바로 선택">
+      <button data-angle="0">정면</button><button id="artPose">원화 사선</button><button data-angle="45">45°</button><button data-angle="90">90°</button>
+    </div>
+  </section>
+  <div class="meta">
+    <p id="note"></p>
+    <a id="anatomy" style="color:var(--gold);white-space:nowrap;text-underline-offset:4px" href="__STRUCTURE__">골격과 피부 비교 ↗</a>
+    <p id="keys"><kbd>←</kbd><kbd>→</kbd> 각도 이동</p>
+  </div>
+  <details id="chinStudy" hidden>
+    <summary>황태자 아랫입술과 턱선 비교</summary>
+    <p>왼쪽부터 원화 · 수정 전 · 수정 후<br>위에서부터 원화 사선(32°) · 45° · 90°</p>
+    <p>첫 두 줄은 같은 사선 원화와 비교합니다. 그림을 누르면 확대하거나 축소할 수 있습니다.</p>
+    <div id="chinSheet">
+      <button id="chinScale" type="button" aria-pressed="false" aria-label="턱선 비교 그림 확대">
+        <img width="1540" height="1576" alt="카이엘의 아랫입술과 턱끝 사이 굴곡을 세 각도에서 비교한 그림">
+      </button>
+    </div>
+  </details>
+  <noscript>각도를 바꾸려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+</main>
+<script id="portraits" type="application/json">__PORTRAITS__</script>
+<script>
+(() => {
+  'use strict';
+  __FEATURE_ART__
+  const $=selector=>document.querySelector(selector);
+  const $$=selector=>document.querySelectorAll(selector);
+  const source=JSON.parse($('#portraits').textContent);
+  $('#portraits').remove();
+  const names={prince:'카이엘',duke:'카시안'};
+  // Uniform magnification and eye height match the review plates exactly.
+  const original={
+    prince:[[321,327,.887],[902,317,.86],[1514,311,.83]],
+    duke:[[312,343,.92],[884,327,.887],[1511,330,.848]]
+  };
+  // Separate illustrations for the right-facing views. Each eye-to-chin
+  // span is scaled uniformly to the closest render. Never flip the artwork.
+  const reverse={
+    prince:[[320,323,.90],[945,322,.89],[1579,310,.844]],
+    duke:[[326,336,.91],[950,332,.905],[1628,330,.863]]
+  };
+  const reverseAngles=[25,50,90];
+  const file=location.protocol==='file:';
+  const params=new URLSearchParams(file&&location.hash.startsWith('#?')?location.hash.slice(1):location.search);
+  const gallery=$('.gallery'),slider=$('#angle'),wipe=$('#wipe'),scale=$('.scale');
+  const details=$('#details');
+  details.hidden=!source.prince.detailAfter;
+  const chin=$('#chinStudy'),sheet=$('#chinSheet'),enlarge=$('#chinScale');
+  chin.ontoggle=()=>{
+    const plate=chin.querySelector('img');
+    if(chin.open&&!plate.src)plate.src=source.prince.chin;
+    if(!chin.open)enlarge.setAttribute('aria-pressed','false');
+  };
+  enlarge.onclick=event=>{
+    const rect=enlarge.getBoundingClientRect();
+    const x=event.detail?event.clientX-rect.left:rect.width/2;
+    const y=event.detail?event.clientY-rect.top:rect.height/2;
+    setPressed(enlarge,enlarge.getAttribute('aria-pressed')!=='true');
+    // Preserve the selected point across a change in magnification.
+    sheet.scrollLeft=x/rect.width*enlarge.offsetWidth-sheet.clientWidth/2;
+    window.scrollBy(0,y*(enlarge.offsetHeight/rect.height-1));
+  };
+  let detail=!details.hidden&&params.get('focus')==='detail';
+  let actor=params.get('actor')==='duke'?'duke':'prince';
+  let angle=45;
+  let mode=['wipe','art'].includes(params.get('mode'))?params.get('mode'):'rows';
+  let pictures=null;
+  const w=540,h=510;
+  const images=new Map();
+  function image(key,part){
+    const id=key+'/'+part;
+    if(!images.has(id))images.set(id,new Promise((resolve,reject)=>{
+      const img=new Image();
+      img.onload=()=>resolve(img);
+      img.onerror=()=>{images.delete(id);reject(Error('비교 이미지 읽기 실패'))};
+      img.src=source[key][part];
+    }));
+    return images.get(id);
+  }
+  function draw(canvas,img,x,y,width,height){
+    const c=canvas.getContext('2d');
+    c.clearRect(0,0,canvas.width,canvas.height);
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(img,x,y,width,height,0,0,canvas.width,canvas.height);
+  }
+  const label=n=>n===0?'정면 0°':(n>0?'왼쪽 ':'오른쪽 ')+Math.abs(n)+'°';
+  const setPressed=(button,state)=>button.setAttribute('aria-pressed',String(state));
+  function render(){
+    const right=angle<0;
+    const matched=angle===32;
+    $('#anatomy').search='angle='+(matched?'art':angle);
+    const index=right?Math.floor((-angle-15)/30):Math.round(angle/45);
+    const artText=right?'오른쪽 약 '+reverseAngles[index]+'°':index===1?'왼쪽 사선':label(index*45);
+    const text=matched?'32° · −7°':label(angle);
+    $('#name').textContent=names[actor];$('#direction').textContent=text;
+    $('#artAngle').textContent=artText;
+    for(const el of $$('.renderAngle'))el.textContent=text;
+    for(const btn of $$('[data-angle]')){
+      setPressed(btn,Math.abs(angle)===Number(btn.dataset.angle));
+      btn.setAttribute('aria-label',label((angle<0?-1:1)*Number(btn.dataset.angle))+'로 이동');
+    }
+    for(const btn of $$('[data-view]'))setPressed(btn,btn.dataset.view===mode);
+    setPressed($('#artPose'),matched);
+    setPressed(details,detail);
+    details.title=detail?'얼굴 전체로 돌아가기':'눈매와 입술 확대하기';
+    $('#sourceName').textContent=mode==='art'?'원화':'수정 전';
+    reveal();
+    gallery.dataset.mode=mode;gallery.dataset.angle=angle;
+    gallery.dataset.focus=detail?'detail':'face';
+    gallery.setAttribute('aria-label',detail?'원화와 3D 눈매와 입술':'원화와 3D 얼굴');
+    $('#leftStep').disabled=angle===90;$('#rightStep').disabled=angle===-90;
+    $('#leftStep').setAttribute('aria-label',matched?'왼쪽 45도로 이동':'왼쪽으로 15도');
+    $('#rightStep').setAttribute('aria-label',matched?'왼쪽 30도로 이동':'오른쪽으로 15도');
+    // The illustrated view is between the regular 15° stops.
+    slider.step=matched?'1':'15';
+    slider.value=angle;slider.setAttribute('aria-valuetext',text);
+    scale.style.setProperty('--start',Math.min(50,50-angle/1.8)+'%');
+    scale.style.setProperty('--length',Math.abs(angle)/1.8+'%');
+    const note=matched?'원화에 가까운 구도로 수평 32°, 높이 −7°에서 촬영했습니다.':
+      detail?(!right&&index===1?'원화 사선은 수평 32°, 높이 −7°에 가깝습니다.':'가까운 시점의 원화와 비교합니다.'):
+      right?'오른쪽 원화는 귀걸이가 반대쪽 귀에 그려져 있습니다. 3D에서는 항상 한쪽 귀에 고정됩니다.':
+      index===1?'원화는 사선 구도이며 각도는 3D 카메라 기준입니다.':
+      angle===index*45?'원화와 3D의 눈높이를 맞춰 보여 줍니다.':
+      '가장 가까운 '+artText+' 원화를 함께 보여 줍니다.';
+    $('#note').textContent=(mode==='rows'?'':'경계선을 좌우로 끌어 비교하세요. ')+
+      (detail?'위는 눈매와 눈썹, 아래는 입술입니다. ':'')+note;
+    const url=new URL(location.href);
+    params.set('actor',actor);
+    params.set('angle',matched?'art':String(angle));
+    if(mode==='rows')params.delete('mode');else params.set('mode',mode);
+    if(detail)params.set('focus','detail');else params.delete('focus');
+    // Browsers may prohibit changing the query of a local file.
+    if(file)url.hash='?'+params;else url.search=params;
+    if(url.href!==location.href){
+      // Restricted file viewers and rate-limited history must still draw.
+      try{history.replaceState(null,'',url)}
+      catch(error){if(error.name!=='SecurityError')throw error}
+    }
+    if(!pictures)return;
+    const [cx,eyes,zoom]=(right?reverse:original)[actor][index];
+    const guide=matched?188:203;
+    const art=right?pictures.reverse:pictures.art;
+    if(detail)featureArt($('#art').getContext('2d'),art,actor,index,right);
+    else draw($('#art'),art,cx-w/(2*zoom),eyes-guide/zoom,w/zoom,h/zoom);
+    const frame=matched?13:(angle+90)/15,x=(frame%4)*w,y=Math.floor(frame/4)*h;
+    for(const key of ['before','after']){
+      const canvas=$('#'+key);
+      draw(canvas,pictures[key],x,y,w,h);
+      canvas.setAttribute('aria-label',names[actor]+' '+text+(key==='before'?' 수정 전':' 수정 후'));
+    }
+    $('#art').setAttribute('aria-label',names[actor]+' '+artText+' 원화');
+    if(mode!=='rows'){
+      draw($('#left'),$(mode==='art'?'#art':'#before'),0,0,w,h);draw($('#right'),$('#after'),0,0,w,h);
+    }
+  }
+  function turn(n){
+    angle=n===32?32:Number.isFinite(n)?Math.max(-90,Math.min(90,Math.round(n/15)*15)):0;
+    render();
+  }
+  function step(dir){turn(angle===32?(dir<0?30:45):angle+dir*15)}
+  function reveal(){
+    $('.mask').style.setProperty('--split',wipe.value+'%');
+    const from=mode==='art'?'원화':'수정 전';
+    wipe.setAttribute('aria-label',mode==='art'?'원화와 수정 후 경계선':'수정 전과 수정 후 경계선');
+    wipe.setAttribute('aria-valuetext',from+' '+wipe.value+'%, 수정 후 '+(100-wipe.value)+'%');
+  }
+  let request=0;
+  async function select(key){
+    const current=++request;
+    $('#anatomy').hash=key;
+    chin.hidden=key!=='prince'||!source.prince.chin;
+    if(chin.hidden)chin.open=false;
+    actor=key;pictures=null;window.ready=false;window.failure=null;
+    render();
+    gallery.setAttribute('aria-busy','true');gallery.style.visibility='hidden';
+    for(const btn of $$('[data-actor]'))setPressed(btn,btn.dataset.actor===key);
+    $('#status').hidden=false;$('#status').textContent='비교 이미지를 불러오는 중입니다.';
+    try{
+      const [art,reverse,before,after]=await Promise.all([
+        image(key,'art'),image(key,'reverse'),
+        image(key,detail?'detailBefore':'before'),image(key,detail?'detailAfter':'after')
+      ]);
+      if(current!==request)return;
+      pictures={art,reverse,before,after};render();
+      gallery.setAttribute('aria-busy','false');gallery.style.visibility='visible';
+      $('#status').hidden=true;window.ready=true;
+    }catch(error){
+      if(current!==request)return;
+      window.failure=String(error);
+      gallery.setAttribute('aria-busy','false');
+      $('#status').textContent='비교 이미지를 불러오지 못했습니다. 새로고침해 주세요.';
+    }
+  }
+  for(const btn of $$('[data-actor]')){
+    const key=btn.dataset.actor;
+    image(key,'art').then(img=>{
+      const [cx,eyes,zoom]=original[key][0],side=400/zoom;
+      draw(btn.querySelector('canvas'),img,cx-side/2,eyes-.43*side,side,side);
+    }).catch(()=>{});
+    btn.onclick=()=>{if(actor!==key||window.failure)select(key)};
+  }
+  details.onclick=()=>{detail=!detail;select(actor)};
+  for(let i=0;i<=12;i++){
+    const mark=document.createElement('i');
+    mark.className=i%3===0?'tick major':'tick';mark.style.left=i*100/12+'%';$('.track').append(mark);
+  }
+  for(const btn of $$('[data-view]'))btn.onclick=()=>{mode=btn.dataset.view;render()};
+  for(const btn of $$('[data-angle]'))btn.onclick=()=>turn((angle<0?-1:1)*Number(btn.dataset.angle));
+  $('#artPose').onclick=()=>turn(32);
+  $('#leftStep').onclick=()=>step(1);$('#rightStep').onclick=()=>step(-1);
+  slider.oninput=()=>turn(slider.valueAsNumber);wipe.oninput=reveal;
+  document.addEventListener('keydown',event=>{
+    if(event.target===wipe||chin.contains(event.target)||event.altKey||event.metaKey||event.ctrlKey)return;
+    const vertical=event.target===slider&&(event.key==='ArrowUp'||event.key==='ArrowDown');
+    if(vertical||event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();step(event.key==='ArrowLeft'||event.key==='ArrowUp'?1:-1);
+    }
+  });
+  turn(params.get('angle')==='art'?32:Number(params.get('angle')??45));select(actor);
+})();
+</script>
+</body>
+</html>

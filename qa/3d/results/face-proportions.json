@@ -1,0 +1,47 @@
+{
+  "method": "Mean absolute horizontal contour difference in units of 100 per nose-tip to chin height",
+  "reference": "Manually marked visible profile. Hair, forehead and neck excluded.",
+  "points": {
+    "bridge": 7,
+    "base": 7,
+    "upper": 5,
+    "lower": 5,
+    "chin": 8
+  },
+  "prince": {
+    "before": {
+      "bridge": 0.7,
+      "base": 0.36,
+      "upper": 0.29,
+      "lower": 0.87,
+      "chin": 0.35,
+      "all": 0.5
+    },
+    "after": {
+      "bridge": 0.7,
+      "base": 0.36,
+      "upper": 0.29,
+      "lower": 0.19,
+      "chin": 0.19,
+      "all": 0.35
+    }
+  },
+  "duke": {
+    "before": {
+      "bridge": 0.64,
+      "base": 0.51,
+      "upper": 0.39,
+      "lower": 0.34,
+      "chin": 0.81,
+      "all": 0.57
+    },
+    "after": {
+      "bridge": 0.64,
+      "base": 0.51,
+      "upper": 0.39,
+      "lower": 0.34,
+      "chin": 0.81,
+      "all": 0.57
+    }
+  }
+}

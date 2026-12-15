@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>Rêverie · 3D 조명 비교</title>
+<style>*{margin:0}body{background:#141521}canvas{display:block;max-width:100%;margin:auto}</style>
+<canvas id="plate"></canvas>
+<script type="module">
+import {theatre} from '../../public/royal/engine.js';
+import {loadModel} from '../../public/royal/model.js';
+import {readImage} from '../../public/artwork.js';
+import {scenery} from '../../public/scenery.js';
+import {groups} from '../../public/controls.js';
+
+const params=new URLSearchParams(location.search);
+const w=Number(params.get('w'))||416,h=Number(params.get('h'))||548;
+const zoom=Number(params.get('zoom')??1.84),aa=Number(params.get('ss')??1.65);
+const variant=params.get('variant')||'palette';
+const angles=(params.get('angle')||'20,-17').split(',').map(Number);
+const force=+(params.get('power')||1.2);
+if(params.has('lite'))globalThis.regaliaLowMemory=true;
+const plate=document.getElementById('plate'),pad=12,top=111,caption=78,bar=110;
+const stages=variant==='intensity'?[['효과 끔','auto',0],['은은하게','auto',.55],['기본','auto',1.2],['최대','auto',2]]:
+  [['효과 끔','auto',0],['금빛','gold',force],['달빛','moon',force],['장밋빛','rose',force]];
+const labels=['황태자','북부대공'],roles=['카이엘','카시안'];
+plate.width=bar+stages.length*(w+pad)+pad;plate.height=top+2*(h+pad)+pad;
+const c=plate.getContext('2d',{alpha:false});
+c.fillStyle='#12131f';c.fillRect(0,0,plate.width,plate.height);
+function text(str,x,y,size,color='#ebd3a5',align='center'){
+  c.font='600 '+size+'px system-ui';c.textBaseline='middle';
+  c.textAlign=align;c.fillStyle=color;c.fillText(str,x,y);
+}
+c.fillStyle='#21212e';c.fillRect(0,0,plate.width,62);
+c.fillStyle='#e6c38b';c.fillRect(23,16,3,29);
+text('Rêverie   ·   3D 무대 조명',42,31,26,'#fff1d8','left');
+text(variant==='intensity'?'배경에 맞춘 자동 조명':'광원 효과  '+Math.round(force*100)+'%',plate.width-26,31,19,'#d9ccd5','right');
+const labelX=i=>bar+pad+i*(w+pad);
+for(const [i,[title,,power]] of stages.entries())
+  text(title+(variant==='intensity'&&i?'    '+Math.round(power*100)+'%':''),labelX(i)+w/2,caption+8,20);
+
+const glCanvas=document.createElement('canvas'),back=document.createElement('canvas');
+glCanvas.width=Math.round(aa*w);glCanvas.height=Math.round(aa*h);
+const stats=[],row=y=>top+y*(h+pad);
+const rest=Object.fromEntries(groups.flatMap(g=>g[2].map(([key,,,,value=0])=>[key,value])));
+function comparePixels(base,view){
+  let sum=0,blown=0,skin=0,count=0;
+  for(let i=0;i<base.length;i+=4){
+    const delta=Math.abs(base[i]-view[i])+Math.abs(base[i+1]-view[i+1])+Math.abs(base[i+2]-view[i+2]);
+    const x=(i/4%w)/w,y=Math.floor(i/4/w)/h;
+    sum+=delta;
+    if(x>.41&&x<.59&&y>.375&&y<.55){skin+=delta;count++}
+    if(Math.min(view[i],view[i+1],view[i+2])>250)blown++;
+  }
+  return {change:+(sum/(w*h*3)).toFixed(3),centerChange:+(skin/(count*3)).toFixed(3),
+    nearWhitePct:+(100*blown/(w*h)).toFixed(4)};
+}
+try{
+  const paint=theatre(glCanvas),gl=glCanvas.getContext('webgl2');
+  const bg=scenery(back,{palace:await readImage('palace'),north:await readImage('north')});
+  bg.prime();bg.resize(w,h,aa);
+  const p={...rest,time:1.8,motion:-1,motionTime:0,turn:0};
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const alpha=canvas.getContext('2d',{willReadFrequently:true});
+  for(const [j,key] of ['prince','duke'].entries()){
+    const atlas=await loadModel(key),scene=j?'north':'palace';
+    const opts={w,h,zoom,bottom:0,angle:(angles[j]??angles[0])*Math.PI/180,pitch:0,
+      light:Number(params.get('light')||0)*Math.PI/180,lighting:1,shift:{x:0,y:0},environment:bg.lights[scene]};
+    const y=row(j);
+    text(labels[j],bar/2+pad*.5,y+h/2-16,20);text(roles[j],bar/2+pad*.5,y+h/2+16,18,'#dedee9');
+    let baseline;
+    for(const [i,[,lamp,radiance]] of stages.entries()){
+      const pose=paint(atlas,p,{...opts,lamp,radiance});
+      if(pose.bloom!==(radiance>0))throw Error('블룸 상태 불일치');
+      bg.draw(scene,w,h,pose,zoom,0,0);
+      c.drawImage(back,labelX(i),y,w,h);c.drawImage(glCanvas,labelX(i),y,w,h);
+      const frame=c.getImageData(labelX(i),y,w,h).data;
+      baseline??=frame;
+      const info=comparePixels(baseline,frame);
+      const glError=gl.getError();
+      if(glError||!Number.isFinite(info.change)||(radiance>0&&info.change<2))throw Error('빛 검증 실패 '+glError+'/'+info.change);
+      stats.push({key,lamp,radiance,bloom:pose.bloom,glError,...info});
+    }
+    let reference;
+    for(const radiance of [0,2]){
+      const pose=paint(atlas,p,{...opts,environment:null,radiance});
+      if(pose.bloom)throw Error('투명 배경에서 블룸 적용');
+      alpha.clearRect(0,0,w,h);alpha.drawImage(glCanvas,0,0,w,h);
+      const frame=alpha.getImageData(0,0,w,h).data;
+      if(reference){
+        let changed=0;
+        for(let i=3;i<frame.length;i+=4)if(reference[i]!==frame[i])changed++;
+        if(changed)throw Error('투명도 변경 '+changed);
+        if(gl.getError())throw Error('투명 배경 렌더링 오류');
+        stats.push({key,alphaPixels:w*h,alphaChanges:changed});
+      }
+      reference=frame;
+    }
+  }
+  window.result={stats,width:plate.width,height:plate.height,elapsed:Math.round(performance.now())};
+}catch(error){window.result={error:String(error),stack:error.stack,stats}}
+</script></html>

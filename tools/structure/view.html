@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<meta name="theme-color" content="#10111a"><title>Rêverie · 얼굴과 골격</title>
+<link rel="icon" href="__CREST__">
+<style>
+:root{
+  color-scheme:dark;--gold:#f2ce97;--paper:#fcf2de;--gray:#bbb9c6;--line:#3b3c4a;
+  --serif:"KoPubWorldBatang","AppleMyungjo",Batang,"Noto Serif KR",serif;
+  --tile:clamp(290px,calc(94vh - 315px),528px)
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 32% 0,#26273b 0,transparent 65%),#10111a;
+  color:var(--paper);font:15px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100vh;
+  font-variant-numeric:tabular-nums;word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-underline-offset:4px}
+a:hover{color:#fff6de}
+button,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{min-height:42px;padding:0 16px;border:1px solid transparent;border-radius:9px;
+  color:#e0dfeb;background:transparent;line-height:1.2;font-weight:600;white-space:nowrap}
+button:hover{background:#ffffff0c;color:white}
+button[aria-pressed=true],button.action{background:linear-gradient(118deg,#504133,#342d2a);border-color:#aa8758;color:#ffe1a8}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+[hidden]{display:none!important}
+h1,h2,p,figure{margin:0}
+header{background:#11121ee6;border-bottom:1px solid #373744}
+header>div,.brand,nav,.heading,.tools,.bar,figcaption,label>span,footer,.links,.modes{display:flex;align-items:center;gap:8px}
+header>div,.heading,figcaption,label>span,footer{justify-content:space-between}
+header>div{width:min(94%,1664px);min-height:79px;margin:auto;padding:12px 0}
+.brand{gap:11px;color:var(--gold);font:italic 30px/1 Georgia,serif;letter-spacing:-.035em}
+.brand img{width:36px}
+h1{color:var(--paper);font:600 17px/1.3 var(--serif);padding-left:22px;margin-left:10px;border-left:1px solid #484855}
+nav button{min-height:46px;font-size:16px}
+nav small{font-size:13px;color:var(--gray);margin-right:4px;font-weight:500}
+nav button[aria-pressed=true] small{color:#e8c998}
+main{width:min(94%,calc(3 * var(--tile) + 36px));margin:0 auto;padding-bottom:calc(25px + env(safe-area-inset-bottom))}
+.heading{margin:clamp(16px,2.9vh,34px) 0 17px}
+h2{font:500 clamp(25px,2.3vw,37px)/1.27 var(--serif);letter-spacing:-.035em}
+.dir{font:500 16px/1.3 system-ui;color:var(--gold);margin-left:15px;border-left:1px solid #494753;padding-left:19px;vertical-align:middle}
+.bar,.modes{gap:2px;background:#10111b80;padding:3px;border:1px solid var(--line);border-radius:11px}
+#panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;gap:clamp(10px,1.2vw,18px);
+  touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
+#panels:active{cursor:grabbing}
+figure{background:#1c1d2a;border:1px solid #464653;border-radius:14px;overflow:hidden}
+figcaption{padding:11px 16px 10px;font-size:15px;font-weight:600}
+figcaption span{font:italic 16px Georgia;color:#bea576}
+.surface{position:relative;overflow:hidden;background:radial-gradient(ellipse at 47% 40%,#585b70,#303244 83%)}
+#skeleton .surface{background:radial-gradient(ellipse at 47% 39%,#45465b,#252736 86%)}
+canvas{width:100%;display:block;aspect-ratio:1/1.064}
+#joint{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);background:#ffcd85;
+  border:2px solid #fffada;border-radius:100%;box-shadow:0 0 0 5px #6a472a45,0 0 18px #ffc890c9;pointer-events:none}
+#joint span{position:absolute;background:#1b1920e6;padding:4px 8px;border-radius:6px;
+  font-size:12px;top:23px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffe4b2}
+#status{position:absolute;inset:0;background:#191b2b;z-index:1;display:grid;place-items:center;
+  border:1px solid #404253;border-radius:14px;padding:20px;font-size:16px;color:#f4e5ce;text-align:center}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) max-content;gap:clamp(20px,3.2vw,58px);
+  align-items:center;margin:20px 0 16px;padding:18px 22px 13px;background:#1a1c29;border:1px solid var(--line);border-radius:14px}
+label{display:block;min-width:0;text-align:left;font-weight:600;font-size:14px}
+label output{color:var(--gold);font-weight:500}
+input{width:100%;accent-color:var(--gold);display:block;height:30px;margin:1px 0 0}
+.controls button{border-color:#4d4b5d;color:var(--gray);font-size:14px}
+footer{padding:0 3px;color:var(--gray);font-size:13px;gap:16px}
+footer p{line-height:1.7}
+.links{gap:18px;flex-shrink:0}
+.links a{font-size:14px}
+.modes,.mobile{display:none}
+@media(max-width:960px){
+  nav button,.tools button{padding:0 10px}.controls{gap:16px}footer{align-items:flex-start}
+  .links{flex-direction:column;align-items:flex-end;gap:4px}
+}
+@media(max-width:770px){
+  header>div,main{width:min(93%,494px)}
+  header>div{flex-direction:column;padding:10px 0 12px;gap:10px}
+  .brand{font-size:26px}.brand img{width:30px}h1{font-size:16px;padding-left:16px}
+  nav,nav button{width:100%}nav button{font-size:15px;min-height:40px}
+  .heading{margin:14px 0 10px}h2{font-size:23px}.dir{font-size:14px;padding-left:11px;margin-left:8px}
+  .bar{display:flex;padding:0;border:0;background:none}.tools button{min-height:38px;font-size:13px;padding:0 7px}
+  .tools{gap:3px}.heading h2{font-size:19px}.dir{display:none}
+  .modes{display:flex;margin-bottom:10px}.modes button{flex:1;padding:0 4px;min-height:37px;font-size:14px}
+  #panels{display:block}#panels figure{display:none}figcaption{display:none}
+  #panels[data-view=bone] #skeleton,#panels[data-view=blend] #overlay,#panels[data-view=skin] #actor{display:block}
+  .controls{grid-template-columns:1fr 1fr;gap:7px 18px;padding:13px 15px 8px;margin:12px 0}
+  .controls label:first-child{grid-column:1/-1}label{font-size:13px}.controls button{display:none}
+  footer{flex-wrap:wrap;gap:10px;font-size:12px}.links{width:100%;flex-direction:row;justify-content:space-between}
+  .mobile{display:inline-block;font-size:13px;min-height:37px;padding:0 5px}
+}
+@media(max-width:490px){.heading h2{display:none}.tools{width:100%;justify-content:space-between}}
+@media(max-width:360px){.tools button{padding:0 5px}.brand{font-size:24px}nav small{display:none}}
+</style></head>
+<body>
+<header><div>
+  <div class="brand"><img alt="" src="__CREST__"><span lang="fr">Rêverie</span><h1>얼굴과 골격</h1></div>
+  <nav aria-label="인물 선택">
+    <button data-actor="prince" aria-pressed="true"><small>황태자</small> 카이엘</button>
+    <button data-actor="duke" aria-pressed="false"><small>북부대공</small> 카시안</button>
+  </nav>
+</div></header>
+<main>
+  <div class="heading">
+    <h2>얼굴의 입체감<output class="dir" id="heading" for="angle">왼쪽 68°</output></h2>
+    <div class="tools">
+      <div class="bar" role="group" aria-label="각도 선택">
+        <button data-theta="0">정면</button><button data-theta="art">원화 사선</button><button data-theta="45">45°</button><button data-theta="90">90°</button>
+      </div>
+      <button class="action" id="play" aria-pressed="false">자동 회전</button>
+    </div>
+  </div>
+  <div class="modes" role="group" aria-label="표시할 모형">
+    <button data-mode="bone">골격</button><button data-mode="blend" aria-pressed="true">겹쳐 보기</button><button data-mode="skin">무대 얼굴</button>
+  </div>
+  <div id="panels" data-view="blend">
+    <figure id="skeleton">
+      <figcaption>기준 골격<span>I</span></figcaption>
+      <div class="surface"><canvas id="bone" aria-label="두개골과 금색 아래턱"></canvas><i id="joint" hidden><span>턱관절</span></i></div>
+    </figure>
+    <figure id="overlay">
+      <figcaption>골격과 피부<span>II</span></figcaption>
+      <div class="surface"><canvas id="blend" aria-label="이마와 눈확, 광대와 턱 위의 얼굴 피부"></canvas></div>
+    </figure>
+    <figure id="actor">
+      <figcaption>무대 얼굴<span>III</span></figcaption>
+      <div class="surface"><canvas id="skin" aria-label="머리카락과 장신구를 갖춘 캐릭터"></canvas></div>
+    </figure>
+    <p id="status" role="status">골격을 준비하고 있습니다</p>
+  </div>
+  <section class="controls" aria-label="골격과 표정 조절">
+    <label><span>얼굴 각도 <output id="degrees" for="angle">68°</output></span>
+      <input type="range" id="angle" min="-90" max="90" value="68" aria-label="얼굴 각도"></label>
+    <label><span>골격 농도 <output id="density" for="opacity">44%</output></span>
+      <input type="range" id="opacity" min="0" max="100" value="44" aria-label="골격 농도"></label>
+    <label><span>입 벌림 <output id="opening" for="mouth">0%</output></span>
+      <input type="range" id="mouth" min="0" max="100" value="0" aria-label="입 벌림"></label>
+    <button id="reset">초기화</button>
+  </section>
+  <footer>
+    <div>
+      <p>좌우로 드래그해 이마와 콧대의 연결을 보세요. 입을 벌리면 금색 아래턱이 귀 앞을 축으로 움직입니다.</p>
+      <p>두 인물이 공유하는 <a href="https://commons.wikimedia.org/wiki/File%3ASkull_-_Realistic_by_Paul_Kotelevets%2C_Tonatiuh_de_San_Juli%C3%A1n_%28CC0%29.stl" target="_blank" rel="noreferrer">Blender Studio 골격 원본</a>을 원화 비율에 맞게 변형했습니다. 미술용 참고 모형입니다.</p>
+    </div>
+    <div class="links">
+      <a id="angles" href="__COMPARE__">원화 비교</a>
+      <button class="mobile" onclick="document.getElementById('reset').click()">초기화</button>
+      <a id="stage" href="__STAGE__">연기 무대 ↗</a>
+    </div>
+  </footer>
+</main>
+<img id="princeArt" hidden alt="" src="__prince__"><img id="dukeArt" hidden alt="" src="__duke__">
+<script type="application/octet-stream" id="geometry">__STUDY__</script>
+<script>__SCRIPT__</script>
+</body></html>

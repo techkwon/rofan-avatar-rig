@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>Rêverie · 원화와 3D 각도 비교</title>
+<style>*{margin:0}body{background:#151520}canvas{display:block;max-width:100%;margin:auto}</style>
+<canvas></canvas>
+<script type="module">
+const p=new URLSearchParams(location.search);
+const revision=p.get('v')||'after', mode=p.get('mode')||'compare',actor=p.get('who')||'prince';
+const keys=['prince','duke'],names={prince:'황태자  ·  카이엘',duke:'북부대공  ·  카시안'};
+const w=540,h=510,pad=12,head=130,rowLabel=137,ink='#f1cd92';
+const image=async path=>{const img=new Image();img.src=path;await img.decode();return img};
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d',{alpha:false});
+function start(cols,rows,W=w,H=h){
+  canvas.width=rowLabel+cols*(W+pad)+pad;canvas.height=head+rows*(H+pad)+pad;
+  c.fillStyle='#13141f';c.fillRect(0,0,canvas.width,canvas.height);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+}
+function title(text,sub){
+  c.fillStyle='#20202d';c.fillRect(0,0,canvas.width,71);
+  c.fillStyle=ink;c.fillRect(28,21,3,30);
+  c.textBaseline='middle';c.textAlign='left';c.fillStyle='#fff3db';
+  c.font='600 30px "AppleMyungjo",serif';c.fillText(text,49,37);
+  c.fillStyle='#d1c6ba';c.textAlign='right';c.font='500 21px system-ui';
+  c.fillText(sub,canvas.width-32,37);
+}
+function label(text,x,y,gold=false,size=22){
+  c.textAlign='center';c.fillStyle=gold?ink:'#dbdbea';
+  c.font='600 '+size+'px system-ui';c.fillText(text,x,y);
+}
+// Native turnaround plates have a different framing. Use one uniform
+// magnification per portrait, matching eye height and keeping the jaw visible.
+const original={
+  prince:[[321,327,.887],[902,317,.86],[1514,311,.83]],
+  duke:[[312,343,.92],[884,327,.887],[1511,330,.848]]
+};
+function artFrame(source,key,index,x,y,guide=203){
+  const [center,eyes,scale]=original[key][index];
+  const sw=w/scale,sh=h/scale;
+  c.drawImage(source,center-sw/2,eyes-guide/scale,sw,sh,x,y,w,h);
+}
+function turn(source,angle,x,y,dw=w,dh=h){
+  const i=angle===32?13:(angle+90)/15;
+  c.drawImage(source,(i%4)*w,Math.floor(i/4)*h,w,h,x,y,dw,dh);
+}
+function compare(key,r){
+  start(3,3);title(names[key],'원화와 3D 얼굴 비교');
+  const labels=['원화','수정 전','수정 후'];
+  for(const [j,angle] of [0,45,90].entries()){
+    const x=rowLabel+pad+(w+pad)*j;
+    label(j===1?'사선 원화  ·  3D 45°':j===2?'측면  90°':'정면  0°',x+w/2,102,true);
+    for(let i=0;i<3;i++){
+      const y=head+(h+pad)*i;
+      if(j===0)label(labels[i],(rowLabel+pad)/2,y+h/2,i===2);
+      if(i===0)artFrame(r.art,key,j,x,y);else turn(i===1?r.before:r.after,angle,x,y);
+    }
+  }
+}
+function faces(all,view){
+  const collection=view==='faces',side=view==='profiles';
+  const columns=collection?['원화 사선','원화 구도  ·  32°','3D  ·  45°','원화 옆모습','3D  ·  90°']:['원화','직전 공개본','수정 후'];
+  start(columns.length,2);
+  title(collection?'Rêverie   /   얼굴과 옆선':side?'옆모습  ·  90°':'사선  ·  45°',
+    collection?'원화 구도는 수평 32° · 높이 −7°    /    45°와 90°는 눈높이에서 촬영':side?'황태자와 북부대공의 얼굴':'원화는 사선 그림이며 45°는 3D 카메라의 각도입니다.');
+  for(const [j,t] of columns.entries()){
+    const x=rowLabel+pad+(w+pad)*j;
+    label(t,x+w/2,102,j===2||j===4);
+    for(const [i,key] of keys.entries()){
+      const y=head+(h+pad)*i;
+      if(j===0){const [part,name]=names[key].split('  ·  ');label(part,75,y+h/2-14,true);label(name,75,y+h/2+18,false,20)}
+      const r=all[key];
+      if(collection){
+        if(j===0)artFrame(r.art,key,1,x,y,188);
+        else if(j===3)artFrame(r.art,key,2,x,y);
+        else turn(r.after,j===1?32:j===2?45:90,x,y);
+      }else if(j===0)artFrame(r.art,key,side?2:1,x,y);
+      else turn(j===1?r.before:r.after,side?90:45,x,y);
+    }
+  }
+}
+function strip(key,r){
+  const rows=[[r.before,1],[r.after,1],[r.before,-1],[r.after,-1]],W=360,H=340;
+  start(7,4,W,H);title(names[key],'좌우 13개 시점  ·  동일한 조명과 초점 거리');
+  for(let j=0;j<7;j++){
+    const x=rowLabel+pad+(W+pad)*j;
+    label(j?j*15+'°':'정면  0°',x+W/2,102,true);
+    for(const [i,[s,side]] of rows.entries()){
+      const y=head+(H+pad)*i+(i>=2?5:0);
+      if(j===0){label(side>0?'왼쪽 보기':'오른쪽 보기',75,y+H/2-19,false,18);label(i%2?'수정 후':'수정 전',75,y+H/2+17,!!(i%2),22)}
+      turn(s,side*j*15,x,y,W,H);
+    }
+  }
+}
+try{
+ const all={};
+ await Promise.all(keys.map(async key=>{
+    const [before,after,art]=await Promise.all([image('mandible/'+key+'-before.png'),
+      image('mandible/'+key+'-'+revision+'.png'),image('../../art/'+key+'-turnaround.png')]);
+    all[key]={before,after,art};
+ }));
+ window.make=(mode,actor)=>{
+   if(['profiles','faces','oblique'].includes(mode))faces(all,mode);
+   else if(mode==='strip')strip(actor,all[actor]);else compare(actor,all[actor]);
+ };
+ window.make(mode,actor);
+ window.ready=true;
+}catch(e){window.failure=String(e)}
+</script></html>

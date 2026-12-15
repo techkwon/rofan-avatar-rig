@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<title>Rêverie · 황태자 아랫입술과 턱선</title>
+<style>*{margin:0}body{background:#13141f}canvas{display:block;max-width:100%;margin:auto}</style>
+<canvas width="1540" height="1576"></canvas>
+<script type="module">
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+const paper='#fff3db',accent='#f1cd92',muted='#d1c9c2';
+function label(value,x,y,size,color=paper,align='center'){
+  ctx.textAlign=align;ctx.textBaseline='middle';ctx.font='600 '+size+'px "Apple SD Gothic Neo",system-ui';
+  ctx.fillStyle=color;ctx.fillText(value,x,y);
+}
+const load=async src=>{const img=new Image();img.src=src;await img.decode();return img};
+try{
+  const [art,previous,current]=await Promise.all([
+    load('../../../art/prince-turnaround.png'),load('prince-before.png'),load('prince-after.png')
+  ]);
+  const w=446,h=462,step=458,left=166;
+  if([previous,current].some(m=>m.width!==6480||m.height!==2040))throw Error('4배 해상도 렌더를 확인하세요.');
+  ctx.fillStyle='#13141f';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#20202d';ctx.fillRect(0,0,canvas.width,74);
+  ctx.fillStyle=accent;ctx.fillRect(29,21,3,32);
+  label('황태자 카이엘   /   아랫입술에서 턱끝까지',52,38,29,paper,'left');
+  label('코끝부터 턱끝까지 같은 높이로 비교',1509,39,20,muted,'right');
+  ['원화','3D 수정 전','3D 수정 후'].forEach((title,i)=>label(title,left+step*i+w/2,108,24,i===2?accent:paper));
+  ctx.imageSmoothingQuality='high';
+  // (tip x, tip y, chin y) per painting and projected tile. Only translate
+  // and uniformly magnify. Each pair uses one fixed registration.
+  const views=[
+    ['원화 사선','32° · 높이 −7°',[780,406,567],[178.69,258.32,399]],
+    ['45°','눈높이',[780,406,567],[148.98,276.15,410]],
+    ['90°','눈높이',[1309.13,400.37,560.2],[104.07,275.50,408]]
+  ];
+  for(const [i,[name,sub,ref,model]] of views.entries()){
+    const y=141+i*(h+11);
+    label(name,83,y+209,24,accent);
+    label(sub,83,y+249,18,muted);
+    for(const [col,image] of [art,previous,current].entries()){
+      const [nx,ny,floor]=col?model:ref,px=(floor-ny)/375,scale=col?4:1;
+      const sourceX=(nx-(i===2?59:119)*px)*scale+(col?2160*i:0);
+      ctx.drawImage(image,sourceX,(ny-42*px)*scale,w*px*scale,h*px*scale,left+col*step,y,w,h);
+    }
+  }
+  window.result={gl:0,w:canvas.width,h:canvas.height};
+}catch(error){window.result={error:String(error)}}
+</script></html>
